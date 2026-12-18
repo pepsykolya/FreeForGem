@@ -9,11 +9,31 @@ FreeForGem is the multi-coin line of [FreeForGemPear](https://github.com/pepsyko
 `freeforgem`, HiveOS custom miner `freeforgem`). FreeForGemPear continues as the Pearl miner in its own repository; saved
 `--auto-uv` results of FreeForGemPear are imported automatically on the first start.
 
-* **Download:** [Releases](https://github.com/pepsykolya/FreeForGem/releases) (latest: **1.8.7**; FFGD dashboard **0.4.0** in [ffgd-releases](https://github.com/pepsykolya/ffgd-releases/releases) and in the same release)
+* **Download:** [Releases](https://github.com/pepsykolya/FreeForGem/releases) (latest: **1.8.16**; FFGD dashboard **0.4.7** in [ffgd-releases](https://github.com/pepsykolya/ffgd-releases/releases) and in the same release)
 * **Manual** (English / Русский / 中文): **[MANUAL.md](MANUAL.md)** — HiveOS, Linux, Windows, pools, overclocking, undervolt, troubleshooting
 * **HiveOS step by step:** [HIVEOS.md](HIVEOS.md)
 * **History / older versions:** [FreeForGemPear](https://github.com/pepsykolya/FreeForGemPear),
   [FreeForGemPear releases](https://github.com/pepsykolya/FreeForGemPear/releases)
+
+## What's new in 1.8.16 + FFGD 0.4.7
+
+* **New Pearl kernel** on NVIDIA 30-series cards and the RTX 4070 Ti (Linux and HiveOS): faster and lower power at the same
+  clocks, nothing to configure. Measured on a pool, before -> after: RTX 3070 at 1560 / 810 MHz 70.5 -> 72.1 TH/s, 108 -> 99 W;
+  RTX 3080 at 1560 / 810 MHz 104.2 -> 106.4 TH/s, 187 -> 169 W; RTX 4070 Ti at 2520 / 810 MHz 149.1 -> 151.3 TH/s, 172 -> 152 W.
+  20-series and CMP cards, the other 40-series cards and Windows keep the previous kernel in this version.
+* **After an update the rig comes back to what ran before it:** a third-party miner started from FFGD continues with the same job,
+  end time and overclock; a miner you stopped stays stopped.
+* **The miner's table:** the OFFSET column shows the offset that is really on the card (marked «set outside» when another tool
+  set it); the farm key in the «args» line shows its start and end only.
+* **FFGD 0.4.7:** a language model on a rig's cards, installed from FFGD by a link, with mining going on on the other cards; the
+  context window list goes up to what the model supports.
+* **For AI agents:** everything goes through ffgd-link with the owner's roles and approval, an action log on the rig and settings
+  that roll back by themselves; the link works through any NAT, without a public IP or a VPN.
+* Full list and limits: [docs/release-1.8.16.md](docs/release-1.8.16.md). Releases 1.8.8 - 1.8.15 (NEB after the 1.1.0 fork, the
+  third-party miner from a neighbour rig, updates from the LAN and more): see the
+  [Releases page](https://github.com/pepsykolya/FreeForGem/releases).
+* Questions and manuals: Telegram [English chat](https://t.me/freeforgem_en), [русский чат](https://t.me/freeforgem_ru),
+  [news channel](https://t.me/freeforgem).
 
 ## What's new in 1.8.7 + FFGD 0.4.0
 
@@ -111,14 +131,14 @@ Create a **new flight sheet**: Miner **Custom**, then *Setup Miner Config*:
 | Field | Pearl | NOID | NEB | Ting / DLR |
 |---|---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/freeforgem-1.8.7_hiveos.tar.gz` | same | same | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | same | same | same |
 | Hash algorithm | `pearlhash` | `parano1d` | `nebhash` | leave `----` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` |
 | Pool URL | `pearl-eu2.luckypool.io:3360` | `stratum+ssl://eu2.innovlab.cc:19601` | `stratum+tcp://neb.suprnova.cc:7804` | `crypto-connection.net:4073` |
 | Pass | empty | empty | `x` | `x` |
 | Extra config arguments | optional, e.g. `--auto-uv` | `--algo noid --noid-mode eff --lock-cclock 1300 --auto-uv` | e.g. `--auto-uv --lock-cclock 1800 --table-mclock 810` | e.g. `--lock-cclock 1800 --auto-uv` |
 
-Use the **HiveOS** file of the release (`freeforgem-1.8.7_hiveos.tar.gz`) as the Installation URL — not the Linux or Windows archive.
+Use the **HiveOS** file of the release (`freeforgem-1.8.16_hiveos.tar.gz`) as the Installation URL — not the Linux or Windows archive.
 Two coins on one rig from one flight sheet (main coin in the flight sheet, the other in Extra config): [HIVEOS.md](HIVEOS.md).
 CMFD, NOCK merge mining, overclocking and undervolt on HiveOS: [HIVEOS.md](HIVEOS.md).
 
@@ -126,7 +146,7 @@ CMFD, NOCK merge mining, overclocking and undervolt on HiveOS: [HIVEOS.md](HIVEO
 
 ### Windows 10/11 x64
 
-Download `freeforgem-1.8.7-windows-x64.zip`, unpack it to a folder without spaces, open the start file for your coin and
+Download `freeforgem-1.8.16-windows-x64.zip`, unpack it to a folder without spaces, open the start file for your coin and
 pool (`start-luckypool-eu/ru/us/asia.bat`, `start-kryptex-eu/ru/us/asia.bat` for Pearl, `start-cmfd.bat`, `start-noid.bat`,
 `start-prox.bat`, `start-neb.bat`, `start-ting.bat`),
 replace the example `WALLET` (the developer's address) with your own and run it (as Administrator for `--auto-uv` / clock locks).
@@ -136,8 +156,8 @@ Only the NVIDIA driver is needed (AMD Radeon: the AMD Adrenalin driver). Details
 ### Linux x86_64
 
 ```
-tar xzf freeforgem-1.8.7-linux-x86_64.tar.gz
-cd freeforgem-1.8.7
+tar xzf freeforgem-1.8.16-linux-x86_64.tar.gz
+cd freeforgem-1.8.16
 ./freeforgem --self-test                                   # optional: GPU kernel vs CPU reference
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1                      # Pearl
 ./freeforgem --algo noid --pool stratum+ssl://eu2.innovlab.cc:19601 --wallet o1YOUR_ADDRESS --worker rig1              --noid-mode eff --lock-cclock 1300 --lock-mclock 810 --auto-uv                                # NOID
