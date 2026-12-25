@@ -1,4 +1,4 @@
-FreeForGem Binary License, version 1.0
+FreeForGem Binary License, version 1.1
 (binary-only license / «Только бинарная лицензия»)
 
 Copyright (c) 2026 pepsykolya. All rights reserved except as granted below.
@@ -7,13 +7,21 @@ Definitions
 
 "Software" means FreeForGem as released in binary form on the Releases page of
 https://github.com/pepsykolya/FreeForGem (the freeforgem program, its GPU
-libraries and engines, the start scripts, the HiveOS and Windows packages),
+libraries and engines, the start scripts, the HiveOS and Windows packages, and
+the Modules),
 together with the documentation published in this repository. The source code
 of the Software is not published and is not licensed to you.
 
 "Dev Fee" means the mechanism in the Software that directs a share of mining
 time (1%) to the developer, including its rate, schedule, wallet addresses,
-pool logins and connections.
+pool logins and connections. For a Module, "Dev Fee" means the fee of that
+Module at the rate stated in section 9.
+
+"Module" means a separately released part of the Software - an engine, a miner
+for one coin or algorithm, or an add-on - that the freeforgem program installs
+on request, or that you install yourself, from the release pages named in
+section 9. A Module is signed by the developer; the program checks the
+signature before it runs the Module.
 
 1. Grant. Subject to the conditions below, you may, free of charge, download,
    install, use and run the Software for mining, privately or commercially, on
@@ -61,3 +69,134 @@ pool logins and connections.
    full load, and undervolting and clock locks change the operating point of
    the hardware: you are responsible for cooling, power and the settings of your
    hardware.
+
+8. Usage statistics. The software sends anonymous usage statistics to the
+   developers (for example: product and version, operating system, hardware
+   models, coins, algorithms and pools used, mining time, and on which days the
+   software was running). If you run a third-party miner through the software,
+   the statistics also include: the miner's name and the public address of its
+   repository or release, its version, the host it was downloaded from, the coin
+   and algorithm, the public host name of the pool, the model of the card used,
+   the hashrate and shares seen, how long it ran, whether it was built and
+   started, at which step it failed, and whether you went back to the software's
+   own miner. Of command lines you type yourself, only a one-way hash and the
+   program's file name are sent, never the command lines. It never sends wallet
+   addresses, worker names, keys, passwords or IP addresses, nor addresses of
+   your own nodes or local network; like any network connection, the receiving
+   server sees the sender's IP address, and the developers do not store it.
+   Sending statistics is a condition of use and cannot be turned off; if you do
+   not accept this, do not install or use the software.
+
+   RU. 8. Статистика использования. Программа отправляет разработчикам анонимную
+   статистику использования (например: продукт и версия, операционная система,
+   модели оборудования, используемые монеты, алгоритмы и пулы, время майнинга и
+   дни, в которые программа работала). Если вы запускаете сторонний майнер через
+   программу, в статистику входят также: название майнера и публичный адрес его
+   репозитория или релиза, версия, хост, откуда он скачан, монета и алгоритм,
+   публичное имя хоста пула, модель используемой карты, наблюдаемые хешрейт и
+   шары, время работы, собрался и запустился ли он, на каком шаге произошёл сбой
+   и вернулись ли вы на собственный майнер программы. Из командных строк,
+   которые вы вводите сами, отправляются только необратимый хеш и имя
+   исполняемого файла, но не сами строки. Адреса кошельков, имена воркеров,
+   ключи, пароли, IP-адреса, адреса ваших собственных узлов и локальной сети не
+   отправляются никогда; как при любом сетевом соединении, принимающий сервер
+   видит IP-адрес отправителя, разработчики его не хранят. Отправка статистики —
+   условие использования, отключить её нельзя; если вы с этим не согласны, не
+   устанавливайте и не используйте программу.
+
+   ZH. 8. 使用统计。本软件会向开发者发送匿名使用统计（例如：产品和版本、操作系统、硬件型号、所使用的币种、算法和矿池、挖矿时长以及软件运行的日期）。如果您通过本软件运行第三方矿工，统计还包括：矿工名称及其公开的仓库或发布地址、版本、下载来源主机名、币种和算法、矿池的公开主机名、所用显卡型号、观察到的算力和份额、运行时长、是否编译并启动成功、在哪一步失败，以及您是否回到了本软件自带的矿工。对于您自己输入的命令行，仅发送其单向哈希和程序文件名，绝不发送命令行本身。它绝不会发送钱包地址、矿工名、密钥、密码或 IP 地址，也不会发送您自己节点或本地网络的地址；与任何网络连接一样，接收服务器会看到发送方的 IP 地址，开发者不会保存它。发送统计数据是使用条件，无法关闭；如不接受，请勿安装或使用本软件。
+
+   KO. 8. 사용 통계. 이 소프트웨어는 개발자에게 익명 사용 통계(예: 제품과 버전, 운영체제, 하드웨어 모델, 사용한 코인·알고리즘·풀, 채굴 시간, 소프트웨어가 실행된 날짜)를 보냅니다. 소프트웨어를 통해 서드파티 마이너를 실행하면 통계에는 다음도 포함됩니다: 마이너 이름과 공개 저장소 또는 릴리스 주소, 버전, 다운로드한 호스트, 코인과 알고리즘, 풀의 공개 호스트 이름, 사용한 카드 모델, 확인된 해시레이트와 셰어, 실행 시간, 빌드 및 시작 성공 여부, 실패한 단계, 그리고 소프트웨어 자체 마이너로 돌아왔는지 여부. 직접 입력한 명령줄은 단방향 해시와 프로그램 파일 이름만 전송하며 명령줄 자체는 전송하지 않습니다. 지갑 주소, 워커 이름, 키, 비밀번호, IP 주소, 사용자 자신의 노드나 로컬 네트워크 주소는 절대 보내지 않습니다. 모든 네트워크 연결과 마찬가지로 수신 서버는 보낸 쪽의 IP 주소를 볼 수 있지만 개발자는 이를 저장하지 않습니다. 통계 전송은 사용 조건이며 끌 수 없습니다. 동의하지 않으면 소프트웨어를 설치하거나 사용하지 마십시오.
+
+9. Modules.
+
+   (a) The same license. Every Module is part of the Software and is licensed
+       under this license, including sections 2 and 3. A Module may be used
+       only with the freeforgem program or on its own as released; its GPU
+       libraries and engines may not be used in any other software.
+
+   (b) Download on request. The "light" package of the Software contains no
+       engines for some coins. When you choose such a coin, the program
+       downloads the Module it needs from the Releases pages of
+       https://github.com/pepsykolya/FreeForGem and
+       https://github.com/pepsykolya/FreeForGemSaseul, or takes it from a
+       folder or address you name yourself, checks the developer's signature
+       and installs it into its own folder. Nothing else is downloaded. The
+       "full" package contains these engines and downloads nothing for them.
+
+   (c) Each Module has its own Dev Fee. The rate is that of the Module, not a
+       sum with the fee of the freeforgem program: while a Module mines, only
+       the fee of that Module applies.
+
+         FreeForGem's own coins and engines, built in or as a
+         Module (Pearl, NEB, PROX, TING, NOID, CMFD)            1%
+         FreeForGemTenrai (ffgtr), Tenrai                       1%
+         FreeForGemSaseul (ffgs), SASEUL                        1% to the developer
+                                                                and 1% to the referrer
+                                                                you name
+
+       For FreeForGemSaseul: name your own wallet as the referrer and the total
+       is 1%; if you name no referrer, both shares go to the developer.
+
+       The rate of a Module is also printed by the Module when it starts and
+       is stated in its release notes. A later release of a Module may state a
+       different rate; the rate of the release you run applies.
+
+   (d) Third-party miners are not Modules. A miner of another author that you
+       run through the Software stays under its author's license and keeps
+       its author's fee, if any. The Software adds no fee of its own to it and
+       does not change it.
+
+   (e) The LLM add-on and the model engines it installs are not mining
+       Modules and carry no Dev Fee. Models are downloaded from the address
+       you choose and stay under their authors' licenses.
+
+   RU. 9. Модули.
+
+   (а) Та же лицензия. Каждый Модуль - часть Программы и распространяется по
+       этой лицензии, включая пункты 2 и 3. Модуль можно использовать только
+       с программой freeforgem или сам по себе в том виде, в каком он
+       выпущен; его GPU-библиотеки и движки нельзя использовать в другом
+       программном обеспечении. «Модуль» - отдельно выпускаемая часть
+       Программы (движок, майнер одной монеты или алгоритма, дополнение),
+       подписанная разработчиком; программа проверяет подпись перед запуском.
+
+   (б) Загрузка по требованию. «Лёгкий» архив Программы не содержит движков
+       части монет. Когда вы выбираете такую монету, программа скачивает
+       нужный Модуль со страниц релизов
+       https://github.com/pepsykolya/FreeForGem и
+       https://github.com/pepsykolya/FreeForGemSaseul либо берёт его из папки
+       или с адреса, которые вы указали сами, проверяет подпись разработчика
+       и устанавливает в свою папку. Больше ничего не скачивается. «Полный»
+       архив содержит эти движки и ничего для них не скачивает.
+
+   (в) У каждого Модуля своя комиссия разработчика. Ставка - это ставка
+       Модуля, она не складывается с комиссией программы freeforgem: пока
+       майнит Модуль, действует только его комиссия.
+
+         Собственные монеты и движки FreeForGem, встроенные или
+         в виде Модуля (Pearl, NEB, PROX, TING, NOID, CMFD)     1 %
+         FreeForGemTenrai (ffgtr), Tenrai                       1 %
+         FreeForGemSaseul (ffgs), SASEUL                        1 % разработчику
+                                                                и 1 % тому, кто
+                                                                порекомендовал
+
+       Для FreeForGemSaseul: укажите рекомендателем свой кошелёк, и всего
+       будет 1 %; если рекомендатель не указан, обе доли идут разработчику.
+
+       Ставку Модуль также печатает при запуске, и она указана в описании
+       его релиза. В более позднем релизе Модуля может быть указана другая
+       ставка; действует ставка того релиза, который вы запускаете.
+
+   (г) Сторонние майнеры - не Модули. Майнер другого автора, который вы
+       запускаете через Программу, остаётся под лицензией своего автора и
+       со своей комиссией, если она есть. Программа не добавляет к нему
+       собственной комиссии и не меняет его.
+
+   (д) Модуль LLM и движки моделей, которые он устанавливает, не являются
+       модулями майнинга и комиссии не несут. Модели скачиваются с адреса,
+       который выбираете вы, и остаются под лицензиями своих авторов.
+
+   ZH. 9. 模块。(a) 每个模块都是本软件的一部分，适用本许可（包括第 2、3 条）；模块只能与 freeforgem 程序一起使用或按发布原样单独使用，其 GPU 库和引擎不得用于其他软件。(b) “轻量”包不含部分币种的引擎；当您选择这类币种时，程序会从 https://github.com/pepsykolya/FreeForGem 和 https://github.com/pepsykolya/FreeForGemSaseul 的发布页下载所需模块，或从您自己指定的文件夹或地址获取，验证开发者签名后安装到自己的文件夹，不下载其他任何内容；“完整”包已包含这些引擎。(c) 每个模块有自己的开发者费用，不与 freeforgem 程序的费用叠加：FreeForGem 自有币种和引擎（Pearl、NEB、PROX、TING、NOID、CMFD）1%；FreeForGemTenrai (ffgtr) 1%；FreeForGemSaseul (ffgs) 开发者 1% 加您指定的推荐人 1%（将推荐人设为自己的钱包则合计 1%；未指定推荐人时两部分都归开发者）。模块启动时会显示费率，发布说明中也有说明；以您运行的版本为准。(d) 第三方矿工不是模块，仍适用其作者的许可和费用，本软件不加收费用，也不修改它。(e) LLM 附加组件及其安装的模型引擎不是挖矿模块，不收取开发者费用；模型从您选择的地址下载，适用其作者的许可。
+
+   KO. 9. 모듈. (a) 모든 모듈은 소프트웨어의 일부이며 이 라이선스(제2조와 제3조 포함)가 적용됩니다. 모듈은 freeforgem 프로그램과 함께 또는 배포된 그대로 단독으로만 사용할 수 있으며, 그 GPU 라이브러리와 엔진을 다른 소프트웨어에서 사용할 수 없습니다. (b) "라이트" 패키지에는 일부 코인의 엔진이 들어 있지 않습니다. 그런 코인을 선택하면 프로그램이 https://github.com/pepsykolya/FreeForGem 및 https://github.com/pepsykolya/FreeForGemSaseul 의 릴리스 페이지에서 필요한 모듈을 내려받거나 사용자가 직접 지정한 폴더나 주소에서 가져와 개발자 서명을 확인한 뒤 자체 폴더에 설치합니다. 그 밖의 것은 내려받지 않습니다. "풀" 패키지에는 이 엔진들이 포함되어 있습니다. (c) 모듈마다 개발자 수수료가 따로 있으며 freeforgem 프로그램의 수수료와 합산되지 않습니다: FreeForGem 자체 코인과 엔진(Pearl, NEB, PROX, TING, NOID, CMFD) 1%; FreeForGemTenrai (ffgtr) 1%; FreeForGemSaseul (ffgs) 개발자 1% + 사용자가 지정한 추천인 1%(추천인으로 자신의 지갑을 지정하면 합계 1%, 추천인을 지정하지 않으면 두 몫 모두 개발자에게 갑니다). 수수료율은 모듈 시작 시 표시되고 릴리스 노트에도 적혀 있으며, 실행 중인 릴리스의 수수료율이 적용됩니다. (d) 서드파티 마이너는 모듈이 아니며 해당 작성자의 라이선스와 수수료가 그대로 적용됩니다. 소프트웨어는 여기에 자체 수수료를 더하지 않고 변경하지도 않습니다. (e) LLM 애드온과 그것이 설치하는 모델 엔진은 채굴 모듈이 아니며 개발자 수수료가 없습니다. 모델은 사용자가 선택한 주소에서 내려받으며 해당 작성자의 라이선스가 적용됩니다。
