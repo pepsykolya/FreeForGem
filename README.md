@@ -9,105 +9,39 @@ FreeForGem is the multi-coin line of [FreeForGemPear](https://github.com/pepsyko
 `freeforgem`, HiveOS custom miner `freeforgem`). FreeForGemPear continues as the Pearl miner in its own repository; saved
 `--auto-uv` results of FreeForGemPear are imported automatically on the first start.
 
-* **Download:** [Releases](https://github.com/pepsykolya/FreeForGem/releases) (latest: **1.8.16**; FFGD dashboard **0.4.7** in [ffgd-releases](https://github.com/pepsykolya/ffgd-releases/releases) and in the same release)
+* **Download:** [Releases](https://github.com/pepsykolya/FreeForGem/releases) (this package: **1.8.19**; what is new: [Version history](#version-history))
 * **Manual** (English / Русский / 中文): **[MANUAL.md](MANUAL.md)** — HiveOS, Linux, Windows, pools, overclocking, undervolt, troubleshooting
+* **All parameters** (English / Русский / 中文): **[docs/PARAMETERS.md](docs/PARAMETERS.md)** (in the packages: `PARAMETERS.md` next to MANUAL.md) — every option, what it changes, values and defaults
 * **HiveOS step by step:** [HIVEOS.md](HIVEOS.md)
 * **History / older versions:** [FreeForGemPear](https://github.com/pepsykolya/FreeForGemPear),
   [FreeForGemPear releases](https://github.com/pepsykolya/FreeForGemPear/releases)
 
-## What's new in 1.8.16 + FFGD 0.4.7
+> **HiveOS users (since 1.8.8):** you never need to edit a flight sheet to update FreeForGem: update from FFGD and the package HiveOS caches follows the running version. You can also take a rig off the HiveOS dashboard (no more HiveOS billing) and bring it back with one command or button: see HIVEOS.md.
 
-* **New Pearl kernel** on NVIDIA 30-series cards and the RTX 4070 Ti (Linux and HiveOS): faster and lower power at the same
-  clocks, nothing to configure. Measured on a pool, before -> after: RTX 3070 at 1560 / 810 MHz 70.5 -> 72.1 TH/s, 108 -> 99 W;
-  RTX 3080 at 1560 / 810 MHz 104.2 -> 106.4 TH/s, 187 -> 169 W; RTX 4070 Ti at 2520 / 810 MHz 149.1 -> 151.3 TH/s, 172 -> 152 W.
-  20-series and CMP cards, the other 40-series cards and Windows keep the previous kernel in this version.
-* **After an update the rig comes back to what ran before it:** a third-party miner started from FFGD continues with the same job,
-  end time and overclock; a miner you stopped stays stopped.
-* **The miner's table:** the OFFSET column shows the offset that is really on the card (marked «set outside» when another tool
-  set it); the farm key in the «args» line shows its start and end only.
-* **FFGD 0.4.7:** a language model on a rig's cards, installed from FFGD by a link, with mining going on on the other cards; the
-  context window list goes up to what the model supports.
-* **For AI agents:** everything goes through ffgd-link with the owner's roles and approval, an action log on the rig and settings
-  that roll back by themselves; the link works through any NAT, without a public IP or a VPN.
-* Full list and limits: [docs/release-1.8.16.md](docs/release-1.8.16.md). Releases 1.8.8 - 1.8.15 (NEB after the 1.1.0 fork, the
-  third-party miner from a neighbour rig, updates from the LAN and more): see the
-  [Releases page](https://github.com/pepsykolya/FreeForGem/releases).
-* Questions and manuals: Telegram [English chat](https://t.me/freeforgem_en), [русский чат](https://t.me/freeforgem_ru),
-  [news channel](https://t.me/freeforgem).
+## First hashes in 5 steps (Pearl, PRL)
 
-## What's new in 1.8.7 + FFGD 0.4.0
+1. **Download** the file for your system from [Releases](https://github.com/pepsykolya/FreeForGem/releases):
+   `freeforgem-1.8.19-windows-x64.zip` (Windows), `freeforgem-1.8.19-linux-x86_64.tar.gz` (Linux), or on HiveOS
+   nothing: the flight sheet downloads `freeforgem-1.8.19_hiveos.tar.gz` itself.
+2. **Your own wallet address:** a Pearl address `prl1...` from your own Pearl wallet (on Kryptex your Kryptex username works too).
+   Other coins take their own address: see the coin's section ([Pearl](#pearl-prl), [NOID](#noid-parano1d),
+   [CMFD](#common-foundry-cmfd), [PROX](#proxima-prox), [NEB](#neb-neural-engine-byte), [Ting](#ting--daler-dlr)).
+3. **Put the address in:**
+   * Windows: unpack to a folder without spaces (e.g. `C:\FreeForGem`), right-click `start.bat` → Edit, replace the address in
+     `set "WALLET=prl1..."` with yours (as shipped it is the developer's example address), save.
+   * Linux: `--wallet prl1YOUR_ADDRESS` in the command line ([Linux x86_64](#linux-x86_64)).
+   * HiveOS: the wallet in *Wallets* and the flight sheet ([HiveOS](#hiveos)).
+4. **Start it:** double-click `start.bat` / run `./freeforgem …` / apply the flight sheet. **Administrator** (Windows): not needed
+   without FFGD and without overclocking; needed for clock locks and `--auto-uv`, and once for the firewall rule of the FFGD link.
+5. **Watch the first shares** in the miner window (Windows), the terminal (Linux) or the HiveOS dashboard within a few minutes.
+   To manage the rig from FFGD add one line: [Connect to FFGD](#connect-to-ffgd---ffgd-key-in-extra-config-arguments).
 
-Two products released together: the miner **FreeForGem 1.8.7** and the free Windows dashboard **FFGD 0.4.0**
-([ffgd-releases](https://github.com/pepsykolya/ffgd-releases/releases)). An older FFG (1.8.4) keeps working with FFGD 0.4.0.
-
-* **Configure a rig from FFGD:** coin, pool, wallet, worker and overclock over the secure link, with automatic rollback if the
-  rig does not hash afterwards. **Flight sheets** (groups, versions with a diff), **Find by coin**, a signed catalog of pools and
-  clock profiles per GPU model.
-* **`--split` and `--pl`** (per-card power limit) for NEB and Pearl; **third-party miner** from FFGD in one line with one button
-  back to FFG.
-* **Helpers** with roles and an action log; **terminal and rig shell** (off by default, only the owner switches it on).
-* **System:** autostart, reboot, Wake-on-LAN, the watchdog `--watchdog` (Pearl, NOID, CMFD, PROX, NEB, Ting, split);
-  **fans** `--fan-speed` / `--fan-target` (NVIDIA, Linux/HiveOS).
-* **History:** 24 h / 7 d / 30 d charts and an event timeline.
-* **Update:** FFGD 0.2.0 → 0.4.0 and the miners on the rigs from the *Updates* window (signed packages, one rig at a time,
-  automatic rollback). HiveOS: also set the new Installation URL in the flight sheet.
-* **Connection:** FFGD 0.4.0 reaches rigs on the same local network, or from another network through port `47881` forwarded on the
-  router; connecting from anywhere with no setup is planned for a later release.
-* **Manuals with screenshots and ready-made examples:**
-  [English](https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/MANUAL-FFGD-0.4.0-en.md),
-  [Русский](https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/MANUAL-FFGD-0.4.0-ru.md).
-* **Infographics** (one card set per feature: where to enable it, what to enter, how to check):
-  [overview EN](https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/00-overview-en.png),
-  [cards EN (zip)](https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/cards-en.zip);
-  [обзор RU](https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/00-overview-ru.png),
-  [карточки RU (zip)](https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.7/cards-ru.zip).
-* Full list and SHA-256: [docs/release-1.8.7.md](docs/release-1.8.7.md).
-
-## What's new in 1.8.3
-
-* **NEB earns more in its slow blocks:** 5–27 % more per watt there on RTX 30 cards.
-* **New, optional: another coin in slow NEB blocks** (`--neb-slow-alt pearl` / `noid` / `prox` / `ting` / `cmfd` with
-  `--alt-pool`, `--alt-wallet`): the card mines that coin only while it pays more per watt and comes back to NEB by itself.
-* **Pool:** a lost connection is noticed in about half a minute; still-valid shares are sent again.
-* Full list and SHA-256: [docs/release-1.8.3.md](docs/release-1.8.3.md).
-
-## What's new in 1.8.2
-
-* A fix release on top of 1.8.1: Turing cards (RTX 20xx, GTX 16xx, CMP HX) no longer climb above a confirmed profile without a
-  check; a new miner version no longer starts the `--auto-uv` tuning of NEB, PROX and Ting again; the message after a GPU fault
-  names the right offset. [docs/release-1.8.2.md](docs/release-1.8.2.md).
-
-## What's new in 1.8.1
-
-* **auto-uv while mining on every coin:** cards keep mining and submitting shares while they are tuned; all cards at once as RAM
-  allows; no built-in offset ceiling; much faster tuning (4x RTX 3070: NOID ~9 min instead of ~25, PROX ~5 instead of ~16).
-* **Turing (RTX 20xx, GTX 16xx, CMP HX):** every result is confirmed 5 minutes on its mining load; repeated crashes go straight to
-  the stable offset.
-* **A table screen** with every GPU (hashrate, power, per watt, clocks, offset and tuning state, shares) and the latest events.
-* **HiveOS:** `--hive-oc-sync` writes the tuned offsets and clock locks into the worker's OC profile; the miner window restarts
-  itself; `--split` works from a flight sheet of any coin.
-* **Pools:** a spoiled pool session is replaced automatically. **NEB:** engine nebgpu 0.8.4, faster on Turing.
-* Full list, SHA-256 of the packages (English / Русский / 中文): [docs/release-1.8.1.md](docs/release-1.8.1.md).
-
-## What's new in 1.8.0
-
-* **NEB** (nebhash v2, MA/s): Suprnova pool, solo through your node or a gate for several rigs; engine nebgpu 0.8.1 with one
-  engine process per GPU; full memory clock by default, `--table-mclock 810` for the table path, `--tbig auto`.
-  [MANUAL.md](MANUAL.md), section 24.
-* **Ting / Daler (DLR)** (GH/s): crypto-connection.net, your ffgt-gate or solo on a node; one engine process per GPU. Section 26.
-* **Different coins on different cards:** `--split neb:0,1 pearl:rest` with coin-tagged values (`--pool neb=URL --wallet
-  neb=ADDR --lock-cclock pearl=1410`); one miner process per group, each with its own pool, dev fee, clocks and restarts; works
-  from one HiveOS flight sheet. Section 27.
-* **Per-GPU lists of any length** in every coin: a shorter list gives its last value to the other cards, `-` skips a card
-  (`--table-mclock 810,810,-,-` on 8 cards). Section 28.
-* **Faults:** auto-uv resumes at the crashed offset minus 2 steps; after a GPU fault the card is put into a safe state before its
-  engine starts again; FAULTY (a 10-minute pause) instead of DEAD for a card that still
-  opens; opt-in `--reboot-on-lost-gpu MIN`; fewer stale shares and a warning when the rig's network answers late. Section 29.
-* **Every coin:** yellow / orange auto-uv and auto-lock lines, the core lock checked under load (`[LOCK NOT HELD]`), auto-uv
-  climbs while each step lowers the power, dev-fee slots retried, a memory clock policy per coin. Section 25.
-* **New options:** `--split`, `--table-mclock`, `--tbig` / `--tbig-gb`, `--power-limit` / `--pl` (optional, never on by default:
-  the miner limits the power with the core lock and the offset), `--reboot-on-lost-gpu`, `--debug-timing`.
-* **CMFD:** engine FreeForgeMiner 1.2.5 (downloadable from its release page; it also knows the compact mainnet model).
+**Contents:** [Supported coins](#supported-coins) · [Install step by step](#quick-start) ([HiveOS](#hiveos),
+[Windows](#windows-1011-x64), [Linux](#linux-x86_64)) · [FFGD](#connect-to-ffgd---ffgd-key-in-extra-config-arguments) ·
+[Automatic undervolt](#automatic-undervolt---auto-uv) · [Pearl](#pearl-prl) · [NOID](#noid-parano1d) ·
+[CMFD](#common-foundry-cmfd) · [PROX](#proxima-prox) · [NEB](#neb-neural-engine-byte) · [Ting](#ting--daler-dlr) ·
+[`--split`](#different-coins-on-different-cards---split) · [Developer fee](#developer-fee) · [Usage statistics](#usage-statistics) ·
+[Version history](#version-history) · [License](#license)
 
 ## Supported coins
 
@@ -117,8 +51,10 @@ Two products released together: the miner **FreeForGem 1.8.7** and the free Wind
 | **Common Foundry (CMFD)** | ForgeMatrix V4 (`forgematrix_v4`) | NVIDIA RTX 20xx or newer, AMD Radeon (Windows); ~7 GB free GPU memory | a `cmfd+tls://` pool URL or `--algo cmfd` |
 | **NOID (Parano1d)** | Poseidon2b over GF(2^128) (`parano1d`), pool protocol `parano1d-stratum-v1` over TLS | NVIDIA sm_80+ (RTX 30/40/50, A100/H100), driver **580+** | `--algo noid` (or a NOID pool URL) |
 | **Proxima (PROX)** | BLAKE2b-256 over the transaction hash (HiveOS: leave `----`, there is no `proxima` in the list) | NVIDIA GTX 10 / RTX 20/30/40/50 (sm_61+) | `--algo prox` (or a pool host with `prox`, an `innov+tls://` URL, `--solo`) |
-| **NEB** (1.8.0) | nebhash v2 (`nebhash`), MA/s | NVIDIA GTX 10 / RTX 20/30/40/50, CMP | `--algo neb` (or a `neb.suprnova.cc` pool URL, `--node`, `--gate`) |
-| **Ting / Daler (DLR)** (1.8.0) | Ting SHA-256 (HiveOS: leave `----`), GH/s | NVIDIA GTX 10 and newer (CUDA), AMD (OpenCL) | `--algo ting` (or a `crypto-connection.net` pool, a `ting://` gate URL) |
+| **NEB** (since 1.8.0) | nebhash v2 (`nebhash`), MA/s | NVIDIA GTX 10 / RTX 20/30/40/50, CMP | `--algo neb` (or a `neb.suprnova.cc` pool URL, `--node`, `--gate`) |
+| **Ting / Daler (DLR)** (since 1.8.0) | Ting SHA-256 (HiveOS: leave `----`), GH/s | NVIDIA GTX 10 and newer (CUDA), AMD (OpenCL) | `--algo ting` (or a `crypto-connection.net` pool, a `ting://` gate URL) |
+| **Tenrai (TRAI)** (since 1.8.19) | Tenrai, MH/s; the engine is our module ffgtr (downloaded on the first start) | the cards the module supports | `--algo tenrai` (or a `trai.` pool) |
+| **SASEUL (SL)** (since 1.8.19) | SASEUL, GH/s; the engine is our module ffgs (downloaded on the first start) | the cards the module supports | `--algo saseul` (or an `sl.` pool) |
 
 Different coins on different cards of one rig: `--split` (below and [MANUAL.md](MANUAL.md), section 27).
 
@@ -126,19 +62,21 @@ Different coins on different cards of one rig: `--split` (below and [MANUAL.md](
 
 ### HiveOS
 
-Create a **new flight sheet**: Miner **Custom**, then *Setup Miner Config*:
+Add your wallet in *Wallets*, then create a **new flight sheet**: Coin (e.g. `PRL`), that wallet, Pool *Configure in miner*, Miner **Custom**,
+then *Setup Miner Config*:
 
 | Field | Pearl | NOID | NEB | Ting / DLR |
 |---|---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | same | same | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | same | same | same |
 | Hash algorithm | `pearlhash` | `parano1d` | `nebhash` | leave `----` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` |
 | Pool URL | `pearl-eu2.luckypool.io:3360` | `stratum+ssl://eu2.innovlab.cc:19601` | `stratum+tcp://neb.suprnova.cc:7804` | `crypto-connection.net:4073` |
 | Pass | empty | empty | `x` | `x` |
-| Extra config arguments | optional, e.g. `--auto-uv` | `--algo noid --noid-mode eff --lock-cclock 1300 --auto-uv` | e.g. `--auto-uv --lock-cclock 1800 --table-mclock 810` | e.g. `--lock-cclock 1800 --auto-uv` |
+| Extra config arguments | optional, e.g. `--auto-uv`; `--ffgd ffgd1…` for FFGD (below) | `--algo noid --noid-mode eff --lock-cclock 1300 --auto-uv` | e.g. `--auto-uv --lock-cclock 1800 --table-mclock 810` | e.g. `--lock-cclock 1800 --auto-uv` |
 
-Use the **HiveOS** file of the release (`freeforgem-1.8.16_hiveos.tar.gz`) as the Installation URL — not the Linux or Windows archive.
+Use the **HiveOS** file of the release (`freeforgem-1.8.19_hiveos.tar.gz`) as the Installation URL — not the Linux or Windows archive.
+Then *Apply changes*, *Create flight sheet* and apply it to the rig.
 Two coins on one rig from one flight sheet (main coin in the flight sheet, the other in Extra config): [HIVEOS.md](HIVEOS.md).
 CMFD, NOCK merge mining, overclocking and undervolt on HiveOS: [HIVEOS.md](HIVEOS.md).
 
@@ -146,19 +84,21 @@ CMFD, NOCK merge mining, overclocking and undervolt on HiveOS: [HIVEOS.md](HIVEO
 
 ### Windows 10/11 x64
 
-Download `freeforgem-1.8.16-windows-x64.zip`, unpack it to a folder without spaces, open the start file for your coin and
+Download `freeforgem-1.8.19-windows-x64.zip`, unpack it to a folder without spaces, open the start file for your coin and
 pool (`start-luckypool-eu/ru/us/asia.bat`, `start-kryptex-eu/ru/us/asia.bat` for Pearl, `start-cmfd.bat`, `start-noid.bat`,
-`start-prox.bat`, `start-neb.bat`, `start-ting.bat`),
-replace the example `WALLET` (the developer's address) with your own and run it (as Administrator for `--auto-uv` / clock locks).
+`start-prox.bat`, `start-neb.bat`, `start-ting.bat`, `start-tenrai.bat`, `start-saseul.bat`),
+replace the example `WALLET` (the developer's address) with your own (for FFGD also the line `set "EXTRA="` with
+`set "EXTRA=--ffgd ffgd1…"`, below), save and run it. Administrator: not needed without FFGD and without overclocking; needed
+for `--auto-uv` / clock locks, and once for the firewall rule of the FFGD link.
 Only the NVIDIA driver is needed (AMD Radeon: the AMD Adrenalin driver). Details: [MANUAL.md](MANUAL.md#5-windows-1011),
 `README-WINDOWS.txt`.
 
 ### Linux x86_64
 
 ```
-tar xzf freeforgem-1.8.16-linux-x86_64.tar.gz
-cd freeforgem-1.8.16
-./freeforgem --self-test                                   # optional: GPU kernel vs CPU reference
+tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
+cd freeforgem-1.8.19
+./freeforgem --self-test                                   # optional, not needed to mine: checks the GPU computes what the CPU reference does
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1                      # Pearl
 ./freeforgem --algo noid --pool stratum+ssl://eu2.innovlab.cc:19601 --wallet o1YOUR_ADDRESS --worker rig1              --noid-mode eff --lock-cclock 1300 --lock-mclock 810 --auto-uv                                # NOID
 ./freeforgem --pool 'cmfd+tls://IP:PORT?pin=64HEX' --wallet cmfd1YOUR_ADDRESS --worker rig1                 # CMFD
@@ -168,7 +108,54 @@ cd freeforgem-1.8.16
     --pool pearl=pearl-eu2.luckypool.io:3360 --wallet pearl=prl1YOUR_ADDRESS --worker rig1                    # two coins
 ```
 
-The Linux binary is built on Ubuntu 20.04, so it runs on Ubuntu 20.04+ and HiveOS.
+One Linux / HiveOS package for every system: it needs glibc 2.27+ (Ubuntu 18.04 or newer, every HiveOS image; NEB 2.29+, CMFD
+2.30+). Your glibc version: `ldd --version | head -1` (the last number, e.g. `2.35`). At start the miner checks the system and the NVIDIA driver and says in one line what to update if something is too old.
+
+**AMD cards under Linux** (Ting, OpenCL): run the miner as root (HiveOS does), or add your user to the `render` and `video`
+groups (`sudo usermod -aG render,video $USER`, then log in again). Without access to `/dev/dri/renderD*` OpenCL sees no card and
+the miner says `no access to /dev/dri/renderD128 — run as root … or add the user to the render group`.
+
+## Connect to FFGD: `--ffgd <key>` in Extra config arguments
+
+*Подключить к FFGD: `--ffgd <ключ>` в экстрааргументах.* New in 1.8.4.
+
+1. In FFGD: the green **+ Add a rig** (top of **Rigs & GPUs**, the empty **Overview**, or the rig switcher → **+ Add a rig…**) → your system's
+   tab → **Copy with the key** (or **Settings → Farm key → Copy**): one line `--ffgd ffgd1…`, the same for all your rigs.
+2. Add it to the miner's arguments: HiveOS flight sheet → *Extra config arguments*; Windows start file (`start.bat`, `start-….bat`) →
+   replace `set "EXTRA="` with `set "EXTRA=--ffgd ffgd1…"`;
+   Linux: `./freeforgem ... --ffgd ffgd1…`.
+3. Start the miner. The rig appears in FFGD by itself (on the same LAN within about a minute) — live stats, the miner log, Miner settings.
+
+The miner listens on TCP 47881 (`--ffgd-listen ADDR:PORT` to change), only your dashboard can connect (its key is in the farm key),
+and the rig announces itself: on the LAN (`--ffgd-no-beacon` turns that off), to the other rigs of your farm, and — when the rig is
+reachable from outside — as an encrypted record on the public BitTorrent DHT that only farm-key holders can read (`--ffgd-no-dht`
+turns that off). Since 1.8.4 the link also answers over QUIC on the UDP port of the same number, with NAT hole
+punching, so FFGD reaches a rig behind a router without a port forward (`--ffgd-no-quic` turns it off). `--ffgd-upnp` asks the
+router to forward the port (off by default). The key is never written to the log or to disk;
+the log shows only the owner key's fingerprint. A damaged key is one log line and no link — mining goes on. The older
+`--ffgd-listen … --ffgd-peer …` keeps working.
+
+Since 1.8.4 a rig with the farm key also keeps one outgoing connection to the farm's own relay node, so FFGD reaches it
+through the node when no direct route works (behind a carrier-grade NAT, a VPN that went down); the node only forwards encrypted
+bytes, the end-to-end channel with your dashboard is unchanged. `--ffgd-relay HOST:PORT` names the node (repeatable; without it the
+nodes your farm's records name are used, and only with your signed grant), `--ffgd-no-relay` turns it off. The node also tells the
+rig its external IP, which FFGD shows to the owner only.
+
+**Windows firewall.** The link uses TCP *and* UDP (QUIC) of its port. Since 1.8.4 `start.bat` run as Administrator allows
+`freeforgem.exe` on that port for both protocols once and removes the Block rules Windows creates when its "allow access?" question
+is left unanswered (without Administrator it prints the one rule you need). By hand:
+`netsh advfirewall firewall add rule name="FFG link TCP" dir=in action=allow protocol=TCP localport=47881 program="<folder>\freeforgem.exe"`
+and the same with `protocol=UDP`.
+
+**CPU miner (add-on).** The FFG archive has no CPU miner in it. Our CPU miner is a separate signed package, `ffg-cpu`; it is
+installed next to `freeforgem.exe` in `cpu\` on Windows, in `/opt/ffgd/addons/ffg-cpu` on Linux / HiveOS. It runs when both
+`--cpu-pool HOST:PORT` and `--cpu-wallet ADDR` are given (optional `--cpu-coin xmr|zcd`, `--cpu-threads N`, `--cpu-worker NAME`; on the
+command line, in the flight sheet or from FFGD → Miner settings → CPU), or when FFGD gives the rig a CPU task; otherwise nothing is
+installed and nothing runs. On a rig with no video card at all (since 1.8.19) FFG runs the CPU miner alone and stays up instead of exiting: the usual start line (a Pearl `--wallet` and `--pool`) plus `--cpu-pool HOST:PORT --cpu-wallet ADDR --cpu-coin xmr`, on HiveOS a `custom freeforgem` flight sheet with these keys in *Extra config arguments*; it says once `no GPU on this rig: FFG stays as the agent and runs the CPU miner` and HiveOS shows the CPU rate. With the pool and the wallet and no package yet, FFG installs it by itself, from the first source that has it: the `--module-source` list (a LAN address `http://LAN-IP:PORT/PATH/`, a folder on the
+rig, an `https://` link), then on HiveOS the `modules/` folder next to a LAN Installation URL, then — **by default, with nothing
+set** — the bases of the signed mirror list `ffg-cpu-mirrors.json` (our `modules` release), then https://direct.kasplay.online/ffg-cpu/, then the CPU-miner package's own GitHub repository (https://github.com/cocicka123/cpu-miner-addon, release `ffg-cpu`), the next one when one fails. The signature and
+the sha256 are checked whatever the source. FFGD can install or update it too (Updates → CPU miner). FFG runs it next to the GPU
+miner, restarts it when it stops and stops it with FFG; its numbers are `GET /cpu` of the local API.
 
 ## Automatic undervolt (`--auto-uv`)
 
@@ -176,7 +163,7 @@ Optional, off by default. With `--auto-uv` the miner finds, **per card** (and fo
 which that GPU still computes correctly, applies it while mining and puts your own settings back on exit (needs
 root/Administrator). Each GPU gets its own result, saved in `uv.json` together with the driver, kernel and power
 limit, one profile per core clock lock (switching the lock reuses that lock's result, a new lock is tuned once while the other GPUs
-mine); a crashing offset is stepped down by the miner itself. Typical gain: RTX 3070 on NOID, eff mode @1400 MHz: 87.5 W → 72.8 W at
+mine; since 1.8.1 the GPU under tuning keeps mining too); a crashing offset is stepped down by the miner itself. Typical gain: RTX 3070 on NOID, eff mode @1400 MHz: 87.5 W → 72.8 W at
 the same hashrate (**+20 % MH/W**); Pearl @1560 MHz: roughly 5–10 W less per card. Mixed rigs: the limits are chosen per card
 automatically. Details: [MANUAL.md](MANUAL.md), section 12 (Pearl), 13 (CMFD), 15 (NOID).
 
@@ -207,8 +194,8 @@ RTX 3070 locked at 1560 MHz core / 810 MHz memory: **~70.5 TH/s at ~107 W**.
   Details: [MANUAL.md](MANUAL.md) section 14.
 * **NOID:** NVIDIA sm_80+ only (RTX 30/40/50, A100/H100) with driver 580+; no Turing, no AMD.
 * **Not supported:** older GPUs (Pascal and earlier), A100 (sm_80) for Pearl, AMD RX 5000 and older, AMD on Linux/HiveOS.
-* **System:** Linux x86_64 or Windows 10/11 x64, NVIDIA driver 525 or newer (RTX 50xx: 570 or newer). The Linux binary is built on
-  Ubuntu 20.04 (glibc 2.31), so it runs on Ubuntu 20.04+ and HiveOS.
+* **System:** Linux x86_64 or Windows 10/11 x64, NVIDIA driver 525 or newer (RTX 50xx: 570 or newer). The Linux / HiveOS package needs
+  glibc 2.27+ (Ubuntu 18.04 or newer, every HiveOS image; NEB 2.29+, CMFD 2.30+).
 
 Full manual in English, Russian and Chinese: **[MANUAL.md](MANUAL.md)** (HiveOS, Linux, Windows, pools, overclocking, troubleshooting).
 
@@ -227,7 +214,7 @@ Full manual in English, Russian and Chinese: **[MANUAL.md](MANUAL.md)** (HiveOS,
 | `--auto-uv` | optional (off by default): find, apply and supervise a safe undervolt of the GPU (V/F offset), needs root/Administrator, restores your settings on exit; see [MANUAL.md](MANUAL.md) section 12 |
 | `--uv-offset N` / `--uv-reset` / `--uv-reset-all` | apply a fixed undervolt offset after a check / forget the saved profile of the current lock / forget all saved results |
 | `--no-color` | no colours in the log (also `NO_COLOR=1`) |
-| `--uv-max N` / `--uv-min N` | highest / starting undervolt offset; default per card (RTX 20xx / GTX 16xx up to +225, CMP 50HX up to +330, CMP 30HX/40HX up to +150, others +495). One value for all GPUs, or one per GPU in `--devices` order: `--uv-max 225,495,150` |
+| `--uv-max N` / `--uv-min N` | highest / starting undervolt offset; since 1.8.1 no built-in highest offset (the driver's range), the start about +90 (Turing +60). One value for all GPUs, or one per GPU in `--devices` order: `--uv-max 225,-,150` |
 
 The miner reconnects to the pool on its own. Every 10 s it logs the hashrate per GPU and in total,
 plus the submitted, accepted and rejected shares.
@@ -236,8 +223,8 @@ plus the submitted, accepted and rejected shares.
 `nvidia-smi -lgc 1560,1560`) and lower the memory clock (`nvidia-smi -lmc 810,810`): Pearl does not need a high memory
 clock. At 1560 MHz a 3070 draws ~107 W. With the optional `--auto-uv` (new in 1.4.0) the miner also finds the lowest safe core voltage
 of each GPU, checking every step bit-for-bit on the GPU and on the CPU, and restores your settings on exit
-(roughly 5-10 W less per card at the same hashrate). Mixed rig: `--auto-uv` is enough, the limits are chosen per card
-automatically (since 1.6.2); for manual control `--uv-max 225,495,150`. The work size is picked per GPU automatically, so
+(roughly 5-10 W less per card at the same hashrate). Mixed rig: `--auto-uv` is enough, every card climbs up to its
+driver's range (since 1.8.1); for your own limits `--uv-max 225,-,150`. The work size is picked per GPU automatically, so
 every card of a mixed rig runs at its own best rate (since 1.4.7).
 
 **CPU.** The miner needs well under 10% of one CPU core per GPU, so multi-GPU rigs with older CPUs run at full speed.
@@ -273,8 +260,8 @@ Own NOID kernels (closed source, `libnoidgpu.so` / `noidgpu.dll`; NVIDIA sm_80+,
 | speed 1650 | 369.5 | 881 | 0.419 |
 | speed 1750 | 393.0 | 1014 | 0.388 |
 
-¹ 1.7.2 final (27.10.2026); the other rows: eff 1.7.2-beta2 (26.10), speed 1.7.2-beta4 (27.10), same rig and settings. The
-1.7.2 tuning reaches +150..+240 at eff 1300 (+120..+150 before).
+¹ measured with 1.7.2 final (27.10.2026); the other eff rows measured with 1.7.2-beta2 (26.10), the other speed rows measured with 1.7.2-beta4 (27.10), same rig and settings.
+Since 1.7.2 the tuning reaches +150..+240 at eff 1300 (+120..+150 before).
 
 Recommended on RTX 30: **eff 1300** for the best MH/W (0.491), **speed 1500** (`--noid-mode speed --lock-cclock 1500`) for more
 hashrate: +31 % MH/s for +36 % power (0.473 MH/W).
@@ -338,13 +325,13 @@ lock and offset, 0 wrong hashes at every point:
 | RTX 4070 Ti | 2450 | +270 | 5.47 | 142 | 0.0385 |
 
 HiveOS: flight sheet with coin `PROX`, Hash algorithm left at `----`, Extra config `--auto-uv --lock-cclock 1500` (HIVEOS.md; screenshots
-in MANUAL.md section 21). If the HiveOS OC (`nvidia-oc`) resets the core / memory lock or the offset, the miner sets them again (1.7.8).
+in MANUAL.md section 21). If the HiveOS OC (`nvidia-oc`) resets the core / memory lock or the offset, the miner sets them again (since 1.7.8).
 Windows: `start-prox.bat`. Details: [MANUAL.md](MANUAL.md), section 21.
 
 ## NEB (Neural Engine Byte)
 
 Since 1.8.0 the same binary mines **NEB** (nebhash v2) with the NEB module (the FFGN miner moved into FreeForGem; an FFGN command
-line works unchanged with `--algo neb`). Engine nebgpu 0.8.1 (`libnebgpu.so` / `nebgpu.dll`, closed source) and the main-network
+line works unchanged with `--algo neb`). Engine nebgpu 0.8.4 (`libnebgpu.so` / `nebgpu.dll`, closed source) and the main-network
 dataset `neb-datasets.bin` are in the packages; every nonce is checked again with the NEB C reference before it is sent. Unit MA/s
 (10^6 attempts per second), efficiency MA/W.
 
@@ -356,7 +343,7 @@ dataset `neb-datasets.bin` are in the packages; every nonce is checked again wit
 * **One engine process per GPU:** a CUDA fault on one card restarts only that card, in a safe state (section 29 of the manual).
 * **Optional power limit:** `--power-limit N` / `--pl N` (off by default; the miner's way is the core lock plus the offset).
 * auto-uv / auto-lock as for the other coins; saved NEB profiles of FFGN are taken over on the first start.
-* A 4-minute test of a 1.8.0 build (RTX 3070, Suprnova, lock 1680 MHz, +210, `--table-mclock 810`): about 165 MA/s at 118 W
+* A 4-minute test, measured with 1.8.0 (RTX 3070, Suprnova, lock 1680 MHz, +210, `--table-mclock 810`): about 165 MA/s at 118 W
   (**1.40 MA/W**); the rate changes with each block's model.
 
 HiveOS: Hash algorithm `nebhash`, Pool URL `stratum+tcp://neb.suprnova.cc:7804`, Pass `x`. Windows: `start-neb.bat`. Options:
@@ -370,6 +357,16 @@ and AMD (OpenCL). Wallet = your Ting account (64 hex digits). Pool `crypto-conne
 (`--no-group` turns it off); the memory is locked at its lowest clock by default (Ting does not need it); one engine process per GPU. RTX 3070: `--lock-cclock 1500` for
 the best GH/W, `1800` for more GH/s. HiveOS: Hash algorithm left at `----`, coin `DLR`. Windows: `start-ting.bat`. Options:
 `freeforgem --algo ting --help`. Details: [MANUAL.md](MANUAL.md), section 26.
+
+## Tenrai (TRAI) and SASEUL (SL)
+
+Since 1.8.19 the module coins have start files too. Their engines are our signed modules ffgtr and ffgs: FFG downloads the module
+on the first start (`--module-source`, by default our GitHub `modules` release; signature and sha256 checked). Tenrai: pool
+`stratum+tls://trai.suprnova.cc:8686`, password `x`, wallet `trai1...`; Windows: `start-tenrai.bat`. SASEUL: pool Kavatar SL Pool
+`sl.kasplay.online:3333`, wallet = your SASEUL address (44 hex), and put your own wallet into `--referrer` too; Windows:
+`start-saseul.bat`. SASEUL dev fee: 1 % when `--referrer` is your own wallet (the developer's minute is then mined on Kavatar SL Pool
+`sl.kasplay.online:3333`, on your pool when that one cannot be reached); with another wallet or no `--referrer`: 2 % (1 % to the
+developer + 1 % referral), both on your pool. Details: [MANUAL.md](MANUAL.md), section 37.
 
 ## Different coins on different cards (`--split`)
 
@@ -391,7 +388,7 @@ the best GH/W, `1800` for more GH/s. HiveOS: Hash algorithm left at `----`, coin
 * **HiveOS:** the flight sheet's pool and wallet stay with the main coin, Extra config adds the other coin, e.g.
   `--split neb:0,1 pearl:2,3 --pool pearl=prl-eu.kryptex.network:7048 --wallet pearl=prl1YOUR_ADDRESS --lock-cclock pearl=1410`.
   The dashboard shows the algo and total of the group with the most cards, every card's own rate, the shares of all groups and
-  every group's efficiency in the version column (`1.8.0 split: neb 1.40 MA/W + pearl 0.61 TH/W`).
+  every group's efficiency in the version column (`1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`).
 
 Details: [MANUAL.md](MANUAL.md), section 27; step by step for HiveOS: [HIVEOS.md](HIVEOS.md).
 
@@ -408,12 +405,62 @@ CMFD inside the engine (36 s per hour per GPU), NEB on your pool list (solo / th
 crypto-connection.net (NEB and Ting: worker `ffg`, 60 s in every 100 minutes). A slot whose fee connection was not ready is tried
 again up to 3 times. With `--split` every group pays 1 % of its own cards' time.
 
+**Module coins and the CPU miner.** Tenrai (ffgtr): 1 %. SASEUL (ffgs): 1 % when `--referrer` is your own wallet (the developer's minute is then mined on Kavatar SL Pool `sl.kasplay.online:3333`, on your pool when that one cannot be reached); with another wallet or no `--referrer`: 2 % (1 % to the developer + 1 % referral), both on your pool. The CPU miner (ffg-cpu): 0 %.
+
 The fee is a condition of the license: removing, reducing or redirecting it is not permitted
 (see [LICENSE](LICENSE), clause 3).
+
+## Usage statistics
+
+Anonymous usage statistics are sent (no wallets, keys or IP addresses); see [LICENSE](LICENSE).
+
+Отправляется анонимная статистика использования (без кошельков, ключей и IP-адресов); см. [LICENSE](LICENSE).
+
+## Version history
+
+What is new in this release: the release notes on the [Releases](https://github.com/pepsykolya/FreeForGem/releases) page.
+Earlier milestones:
+
+### 1.8.1
+
+* **The card mines while `--auto-uv` tunes it, on every coin** (Pearl, NOID, PROX, Ting, CMFD, NEB). Shares go to the pool through the
+  whole tuning; all cards are tuned at once (as many as the RAM allows), from about +90 (Turing +60), with no built-in offset ceiling (the
+  driver's range or `--uv-max`). 4x RTX 3070 from scratch: NEB 1.5-2 min, PROX ~5, Ting 6-8.5, NOID ~9 (before: ~25), CMFD 10-18 min.
+  MANUAL.md, section 30.
+* **Turing** (RTX 20xx, GTX 16xx, CMP HX): a result is confirmed 5 minutes on its mining load, a second crash within 30 minutes goes at once
+  to the stable offset. Full list: [docs/release-1.8.1.md](docs/release-1.8.1.md).
+* **After a failure "failed − 2 steps"**, not from zero; faults counted per coin, a card left out shows `OUT 14m` and comes back by itself;
+  one-shot flags (`--uv-reset`, `--uv-unpause` ...) act once, at a start you make.
+* **The screen: a table of the GPUs** (hashrate, temperature, fan %, watts, per watt, clocks, offset and tuning state, shares) instead of the
+  scrolling log; `--ui table|lines|auto|ascii|unicode`, `--ui-demo`, `--no-color`. The log file and HiveOS h-stats are unchanged. Section 31.
+* **`--hive-oc-sync`:** the tuned offsets and clock locks as a message in the HiveOS panel, or written into the OC profile with an API token
+  (`--hive-oc-sync-token-file`). Section 32.
+* **HiveOS:** the miner window stays open (a restart loop in h-run.sh); a spoiled pool session is replaced (`pool: reconnecting`); NEB: no false
+  `NO TABLE` for a model without a table; `--api-port` on every coin. Dev fee unchanged, 1 %. Section 33.
+
+### 1.8.0
+
+* **NEB** (nebhash v2, MA/s): Suprnova pool, solo through your node or a gate for several rigs; engine nebgpu 0.8.1 with one
+  engine process per GPU; full memory clock by default, `--table-mclock 810` for the table path, `--tbig auto`.
+  [MANUAL.md](MANUAL.md), section 24.
+* **Ting / Daler (DLR)** (GH/s): crypto-connection.net, your ffgt-gate or solo on a node; one engine process per GPU. Section 26.
+* **Different coins on different cards:** `--split neb:0,1 pearl:rest` with coin-tagged values (`--pool neb=URL --wallet
+  neb=ADDR --lock-cclock pearl=1410`); one miner process per group, each with its own pool, dev fee, clocks and restarts; works
+  from one HiveOS flight sheet. Section 27.
+* **Per-GPU lists of any length** in every coin: a shorter list gives its last value to the other cards, `-` skips a card
+  (`--table-mclock 810,810,-,-` on 8 cards). Section 28.
+* **Faults:** auto-uv resumes at the crashed offset minus 2 steps; after a GPU fault the card is put into a safe state before its
+  engine starts again; FAULTY (a 10-minute pause) instead of DEAD for a card that still
+  opens; opt-in `--reboot-on-lost-gpu MIN`; fewer stale shares and a warning when the rig's network answers late. Section 29.
+* **Every coin:** yellow / orange auto-uv and auto-lock lines, the core lock checked under load (`[LOCK NOT HELD]`), auto-uv
+  climbs while each step lowers the power, dev-fee slots retried, a memory clock policy per coin. Section 25.
+* **New options:** `--split`, `--table-mclock`, `--tbig` / `--tbig-gb`, `--power-limit` / `--pl` (optional, never on by default:
+  the miner limits the power with the core lock and the offset), `--reboot-on-lost-gpu`, `--debug-timing`.
+* **CMFD:** engine FreeForgeMiner 1.2.5 (downloadable from its release page; it also knows the compact mainnet model).
 
 ## License
 
 FreeForGem is distributed **in binary form only** (see [Releases](https://github.com/pepsykolya/FreeForGem/releases)) under the
 **FreeForGem Binary License 1.0**: free to use and to redistribute the release packages unmodified, **as long as the developer
 fee stays intact**. See [LICENSE](LICENSE). Versions up to and including 1.8.0 stay under the license they were published
-with. Third-party components are listed in [NOTICE](NOTICE).
+with. Third-party components are listed in [NOTICE](NOTICE). Usage statistics: [LICENSE](LICENSE), clause 8.

@@ -5,9 +5,52 @@
 * [Русский](#русский)
 * [中文](#中文)
 
+Every option with its values and defaults / Все параметры со значениями и умолчаниями / 全部参数及取值和默认值: [docs/PARAMETERS.md](docs/PARAMETERS.md) (in the packages / в пакетах / 发布包中: `PARAMETERS.md`, next to this file).
+
 ---
 
 ## English
+
+The full list of options (what each changes, values, defaults): `PARAMETERS.md` next to this file (`docs/PARAMETERS.md` in the source).
+
+`--help` and `--version` are safe with any of our programs (`freeforgem`, the `ffgd-keeper` copy, `ffg-hive.sh` / `ffg-hive-return`, `h-run.sh`, `platform-check.sh`, the `.bat` files, `start.ps1`): they only print and end with 0 — nothing starts, no clock, file or lock changes. An unknown option ends with code 2 and a hint, never a run with the defaults (since 1.8.19). A second FFG on the same state folder ends with code 6 and changes nothing.
+
+### 0. Connect to FFGD: `--ffgd <key>` in Extra config arguments (new in 1.8.4)
+
+In FFGD: **Rigs → Add a rig…** (or **Settings → Farm key**) → **Copy** — one line `--ffgd ffgd1…`, the same for all your rigs. Put it
+into the miner's arguments (HiveOS: *Extra config arguments*; Windows `start.bat`: `set "EXTRA=--ffgd ffgd1…"`; Linux: on the command
+line) and start the miner: the rig appears in FFGD by itself (on the same LAN within about a minute). The link listens on TCP 47881
+(`--ffgd-listen ADDR:PORT` changes it); only your dashboard can connect. The rig announces itself on the LAN (`--ffgd-no-beacon` turns
+it off), to the other rigs of your farm, and, when reachable from outside, on the public BitTorrent DHT as an encrypted record only
+farm-key holders can read (`--ffgd-no-dht` turns it off). `--ffgd-upnp` asks the router to forward the port (off by default). The key
+is never logged (only the owner key's fingerprint) and never written to disk; a damaged key is one log line, mining goes on.
+
+**Since 1.8.4.** *Farm relay node:* a rig with the farm key keeps one outgoing connection to your farm's relay node, so FFGD reaches
+it through the node when no direct route works (only encrypted bytes pass the node; the channel with your dashboard is end-to-end).
+`--ffgd-relay HOST:PORT` names the node (repeatable), `--ffgd-no-relay` turns it off. *Windows firewall:* the link uses TCP **and** UDP
+(QUIC) of its port; `start.bat` run as Administrator allows `freeforgem.exe` for both once and removes the Block rules Windows adds
+when its "allow access?" question is left unanswered. **Since 1.8.5:** `freeforgem.exe` started as Administrator with the link does the
+same by itself (rule "FreeForGem FFGD link", TCP+UDP of the link port, Private networks only); not as Administrator it prints one line
+with the exact command, and `ffgd-firewall.bat [PORT]` in the Windows zip (asks for Administrator itself, default port 47881) sets the
+rule once. The rule covers Private networks only: if Windows marked your LAN as Public, set it to Private (Settings → Network →
+Properties). *CPU miner:* FFGD can install our own CPU miner as a separate package; with it and
+`--cpu-pool HOST:PORT --cpu-wallet ADDR` (optional `--cpu-coin xmr|zcd`, `--cpu-threads N`, also FFGD → Miner settings → CPU) FFG runs
+it next to the GPU miner and stops it with FFG (`GET /cpu` of the local API); without the package nothing runs. Since
+1.8.19 the pool sees the rig's name as the worker (`--cpu-worker NAME`, default: the rig's name; pool.zcd.lol:
+`ADDRESS.NAME`, HashVault and the other XMRig pools: the password and `--rig-id`). A package FFG needs and the rig has not (the
+CPU miner, the ffgs / ffgtr modules) comes from `--module-source` (FFGD setting `module-source`): a LAN address, a folder on the
+rig or `file://` (a removable disk too), any `https://` link, several split by commas in order, then by default GitHub (the
+CPU miner: first the bases of the signed mirror list `ffg-cpu-mirrors.json` in our `modules` release, then https://direct.kasplay.online/ffg-cpu/, then its own repository https://github.com/cocicka123/cpu-miner-addon, release `ffg-cpu`, each tried in turn when one fails; the modules from our `modules` release); the signature and
+sha256 are checked whatever the source.
+
+**A CPU-only rig (no video card), since 1.8.19.** FFG runs the CPU miner alone on a rig with no video card: the usual start line (a
+Pearl `--wallet` and `--pool`, which a mining start needs) plus `--cpu-pool HOST:PORT --cpu-wallet ADDR --cpu-coin xmr`; on HiveOS a
+`custom freeforgem` flight sheet with these keys in *Extra config arguments* (HIVEOS.md). Linux / HiveOS and Windows alike: FFG
+finds no card and no GPU device, says once `no GPU on this rig: FFG stays as the agent and runs the CPU miner`, installs `ffg-cpu` if
+the rig has none and runs it, and stays up (with `--ffgd`, as the agent on the link) instead of exiting; HiveOS shows the CPU rate
+(algo `randomx`) and shares. A card added later is used after a restart. The module coins (SASEUL, Tenrai) already ran the CPU miner
+without a card.
+With no card and no loaded model the CPU miner gets every logical CPU (or exactly `--cpu-threads N`): no core is left to a GPU miner. Each of its threads is pinned to its own logical CPU of the layout (so NUMA places the dataset on multi-socket rigs), 1 GB pages are used on Linux when at least 3 are free; the `[cpu] layout:` line says the threads, the pinning, the NUMA nodes and 1GB pages on/off.
 
 ### 1. What it is
 
@@ -29,7 +72,7 @@ It has its own tuned CUDA kernels. Every share proof is checked on the CPU with 
 | RTX 30xx (Ampere, sm_86): 3060 / 3060 Ti / 3070 / 3070 Ti / 3080 / 3090 | **main target, tuned: ~70 TH/s on an RTX 3070 at ~107 W** |
 | RTX 40xx (Ada, sm_89) | own kernel since 1.5.4 (RTX 4070 Ti: same hashrate, ~10 W less than the RTX 30xx kernel) |
 | RTX 50xx (Blackwell, sm_120) | supported since 1.5.0 with a compiled kernel (untuned); needs driver 570+ |
-| CMP 50HX (TU102) | runs: **on driver 610.43.03 about 67 TH/s per card at lock 1300 and about 77 TH/s at lock 1500** (166–176 W per card, 4× CMP 50HX rig, 1.7.8). On the older drivers 550.78 and 595.91.07 only ~2.6 TH/s (int8 tensor cores cut ~17×): update the driver |
+| CMP 50HX (TU102) | runs: **on driver 610.43.03 about 67 TH/s per card at lock 1300 and about 77 TH/s at lock 1500** (166–176 W per card, 4× CMP 50HX rig, measured with 1.7.8). On the older drivers 550.78 and 595.91.07 only ~2.6 TH/s (int8 tensor cores cut ~17×): update the driver |
 | RTX 20xx / GTX 16xx / CMP 30HX–50HX (Turing, sm_75) | supported since 1.5.3 with an own kernel: ~49.9 TH/s on an RTX 2060 SUPER @1605 MHz; **memory must be locked at 5001, not 810** |
 | AMD Radeon RX 6000 (RDNA2), Windows | **new in 1.6.0**, own OpenCL kernel: 34.4 TH/s on an RX 6800 XT (section 14) |
 | Older GPUs, A100 (sm_80), AMD on Linux / HiveOS | not supported |
@@ -38,9 +81,9 @@ It has its own tuned CUDA kernels. Every share proof is checked on the CPU with 
 
 * NVIDIA GPU: RTX 30 / RTX 40 (own kernels), RTX 20 / GTX 16 / CMP, RTX 50 (since 1.5.0); NVIDIA driver **525 or newer** (RTX 50xx: **570+**).
 * Or, on **Windows only**, an **AMD Radeon RX 6000** (RDNA2) card with the AMD Adrenalin driver (since 1.6.0, section 14).
-* HiveOS, Linux x86_64 (glibc 2.31+, Ubuntu 20.04+), or Windows 10/11 x64. No CUDA toolkit, no Python, no WSL.
+* HiveOS (every image), Linux x86_64 (glibc 2.27+, Ubuntu 18.04+; NEB 2.29+, CMFD 2.30+), or Windows 10/11 x64. No CUDA toolkit, no Python, no WSL. At start the HiveOS package checks glibc and the NVIDIA driver and says in one line what to update (`./platform-check.sh` does the same on any Linux).
 * A PRL wallet address (`prl1...`) and an internet connection to a Pearl stratum pool.
-* NEB and Ting (1.8.0): NVIDIA GTX 10 or newer (Ting also AMD through OpenCL); the engines and the NEB dataset are in the
+* NEB and Ting (since 1.8.0): NVIDIA GTX 10 or newer (Ting also AMD through OpenCL); the engines and the NEB dataset are in the
   packages (sections 24 and 26).
 * Video memory: the miner needs little VRAM.
 
@@ -48,10 +91,10 @@ It has its own tuned CUDA kernels. Every share proof is checked on the CPU with 
 
 FreeForGem runs on HiveOS as a **Custom miner**: no SSH and no manual installation.
 
-**Installation URL (1.8.16):**
+**Installation URL (this release, 1.8.19):**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
 ```
 
 1. **Wallet.** In *Wallets*, add your PRL wallet: coin `PRL`, your `prl1...` address.
@@ -66,7 +109,7 @@ https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.
    |---|---|
    | Miner name | `freeforgem` (filled in automatically after you paste the URL) |
    | Installation URL | the link above |
-   | Hash algorithm | `pearlhash` (or leave `----`) |
+   | Hash algorithm | `pearlhash` |
    | Wallet and worker template | `%WAL%.%WORKER_NAME%` |
    | Pool URL | `pearl-eu2.luckypool.io:3360`, or Kryptex `prl-eu.kryptex.network:7048` (any pool from section 6) |
    | Pass | leave empty |
@@ -75,7 +118,7 @@ https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.
 4. **Apply.** *Apply changes*, *Create flight sheet*, then apply it to the rig.
 
 The miner log is at `/var/log/miner/freeforgem/freeforgem.log` and in the HiveOS miner console.
-The dashboard shows the hashrate per GPU and in total, temperatures, fans, and accepted and rejected shares; since 1.7.2 the rig efficiency (TH/W for Pearl, MH/W for NOID) next to the miner version; since 1.7.5 a newer release too (`1.7.8 0.652 TH/W, need update!!`: the miner looks for one on GitHub ~1 min after the start and every ~12 h, nothing is installed by itself; `--no-update-check` turns it off).
+The dashboard shows the hashrate per GPU and in total, temperatures, fans, and accepted and rejected shares; since 1.7.2 the rig efficiency (TH/W for Pearl, MH/W for NOID) next to the miner version; since 1.7.5 a newer release too (`<version> 0.652 TH/W, need update!!`: the miner looks for one on GitHub ~1 min after the start and every ~12 h, nothing is installed by itself; `--no-update-check` turns it off).
 To update, change the Installation URL to the new version. The same guide with more details: [HIVEOS.md](HIVEOS.md).
 HiveOS caches the downloaded archive by its file name: every version has a new file name, so always paste the link of the new release.
 NEB, Ting and a rig with different coins on different cards: sections 24, 26 and 27, and [HIVEOS.md](HIVEOS.md).
@@ -83,8 +126,8 @@ NEB, Ting and a rig with different coins on different cards: sections 24, 26 and
 ### 4. Linux without HiveOS
 
 ```
-tar xzf freeforgem-1.8.16-linux-x86_64.tar.gz
-cd freeforgem-1.8.16
+tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
+cd freeforgem-1.8.19
 ./freeforgem --self-test        # optional: checks the GPU kernel against the CPU reference
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1     # LuckyPool
 ./freeforgem --pool prl-eu.kryptex.network:7048 --wallet YOUR_PRL_ADDRESS --worker rig1       # Kryptex
@@ -105,8 +148,8 @@ One process drives all GPUs and reconnects to the pool on its own. For a permane
 
 Native Windows build: no WSL, no CUDA installation, no Python. Only the NVIDIA driver is needed.
 
-1. Download **`freeforgem-1.8.16-windows-x64.zip`** from the release page:
-   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16-windows-x64.zip`
+1. Download **`freeforgem-1.8.19-windows-x64.zip`** from the release page:
+   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19-windows-x64.zip`
    and check its SHA-256 (section 9).
 2. Unpack it to a folder **without spaces or non-English letters**, e.g. `C:\FreeForGem`.
 3. Pick the start file for your pool — every one is ready to run, only the wallet has to be changed:
@@ -156,7 +199,7 @@ rem Lock clocks and power limit through the driver (Administrator; reset on rebo
 nvidia-smi -lgc 1665
 nvidia-smi -lmc 810
 nvidia-smi -pl 165
-cd /d C:\Mining\freeforgem-1.8.16-windows-x64
+cd /d C:\Mining\freeforgem-1.8.19-windows-x64
 :loop
 powershell -NoProfile -Command "& { .\freeforgem.exe --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1 --auto-uv --uv-min 135 --uv-max 360 | Tee-Object -Append -FilePath C:\Mining\ffgp.log }"
 timeout /t 10
@@ -169,7 +212,7 @@ miner 10 s after any exit, and `Tee-Object` writes a log while still showing the
 `nvidia-smi -rgc` and `nvidia-smi -rmc`. (The shipped `start.bat` does the clock lock and restart loop for you via `LOCK_CCLOCK` /
 `LOCK_MCLOCK` and `MOFFSET`; use a custom `.bat` like this only when you need `-pl` or your own logging.)
 Since 1.5.1 the Windows archive ships this file ready to edit: **`start-nvidia-smi.bat`** (clock lock, power limit, undervolt
-range, restart loop and `logsfgp.log` in the miner folder; the shipped values are for an RTX 3070, change them for your card).
+range, restart loop and `logs\ffgp.log` in the miner folder; the shipped values are for an RTX 3070, change them for your card).
 
 ### 6. Pools
 
@@ -208,7 +251,7 @@ The miner keeps the `+` parts there and appends the worker after them (`prl1...+
 `merge mining: PRL to prl1..., +nacr1p... on this pool`. Without a NACR address HimPool keeps the NACR share. Ports:
 AlphaPool `eu1.alphapool.tech:5571` (also `us1`, `us2`, `ru1`, `sg1`), HimPool `eu.himpool.com:1480` (also `in`, `ca`).
 
-**Kryptex** (checked in 1.4.1): `--pool prl-eu.kryptex.network:7048` (also `prl`, `prl-us`, `prl-br`, `prl-sg`, `prl-hk`, `prl-ru`,
+**Kryptex** (measured with 1.4.1): `--pool prl-eu.kryptex.network:7048` (also `prl`, `prl-us`, `prl-br`, `prl-sg`, `prl-hk`, `prl-ru`,
 `prl-ae` `.kryptex.network`; port 7048 is plain TCP). Wallet: your `prl1...` address. Kryptex reads the worker name from the login,
 so since 1.4.3 the miner sends `prl1....WORKER` there (before 1.4.3 Kryptex showed every rig as `worker`).
 **Kryptex username** (since 1.7.4): instead of the `prl1...` address the wallet can be your Kryptex account username (payouts in
@@ -224,7 +267,7 @@ fewer stale shares) when the pool agrees to it at login: since 1.4.4 the miner f
 `"type":"v2"` in `mining.authorize`; Kryptex and LuckyPool answer `"type":"v2"`, log: `pool confirmed gzip proofs`). A pool that does
 not confirm it gets uncompressed proofs. Since 1.4.5 the proof is compressed at the standard gzip level (~3 KB) and jobs that
 arrive before the login reply wait for it, so every proof follows the agreed format. `FFGP_PROOF_GZIP=on` / `off` forces the choice.
-**Kryptex users of 1.4.1–1.4.3:** those versions sent compressed proofs without this handshake; Kryptex answered "accepted" but did
+**Kryptex users of the versions from 1.4.1 up to 1.4.3:** those versions sent compressed proofs without this handshake; Kryptex answered "accepted" but did
 not credit the shares. Update to 1.4.4 or newer.
 
 ### 7. Overclocking (core lock, memory, V/F offset)
@@ -262,7 +305,7 @@ limit a card yourself give one value per GPU in `--devices` order: `--uv-max 225
 
 **CMP cards (CMP 30HX / 40HX / 50HX).** CMP 30HX/40HX mine Pearl with the Turing kernel (memory locked at 5001, auto-uv
 limit +150). **CMP 50HX and Pearl:** on driver 610.43.03 it mines about 67 TH/s per card at core lock 1300 and about 77 TH/s at 1500
-(166–176 W per card; 4× CMP 50HX rig, FreeForGem 1.7.8); on the older drivers 550.78 and 595.91.07 it gives only ~2.6 TH/s
+(166–176 W per card; 4× CMP 50HX rig, measured with 1.7.8); on the older drivers 550.78 and 595.91.07 it gives only ~2.6 TH/s
 (its int8 tensor cores are cut ~17x there), so update the driver first. **For Common Foundry (CMFD) the CMP 50HX works well:** ~13 FW/s per card at ~220 W (power limit
 225 W, core lock 1410 MHz, memory not locked; 4x CMP 50HX rig on the Aria pool), with `--auto-uv` (CMFD tuner, +225) about
 13.2 FW/s at 196–203 W (+8–11 % FW/W); see section 13. CMFD needs ~7 GB of free GPU memory, so 6 GB cards (CMP 30HX) cannot
@@ -280,16 +323,16 @@ If shares get rejected or the log shows `bad` hits, lower the core clock or the 
 
 | Line | Meaning |
 |---|---|
-| `FreeForGem 1.7.2 \| pool ... \| worker ... \| N GPU(s)` | start banner |
+| `FreeForGem 1.8.19 \| pool ... \| worker ... \| N GPU(s)` | start banner |
 | `[pearlgpu] search kernel: ...` | the tuned kernel is loaded. `embedded search kernel could not be loaded (reason)` = the miner stops with an error (driver older than 525 or an unsupported GPU) |
 | `new job ... prepared in ...` | a new pool job is ready |
 | `[ 120s] GPU0 ... \| total X TH/s \| hits ... \| user sub S acc A rej R \| fee sub ... acc ... rej ...` | every 10 s: hashrate per GPU and in total; shares submitted / accepted / rejected for you and for the dev fee; `[DEVFEE]` while a fee slot runs Since 1.5.3 each GPU also shows its board power and efficiency, e.g. `GPU0 49.906 (151 W, 0.330 TH/W)`, and the total `\| 151 W, 0.330 TH/W` (when NVML is available) |
 | `[DISCONNECTED]` | the pool connection is down; the miner reconnects by itself |
 | `devfee: ...` | the dev fee slots (section 10) |
 | `!! ...` | a warning or error (a GPU worker stopped, a hit was not submitted) |
-| `auto-uv: GPU3 (...) RESULT: offset +285 at 1815 MHz ...` | the end of one GPU's tuning / check (1.7.2) |
+| `auto-uv: GPU3 (...) RESULT: offset +285 at 1815 MHz ...` | the end of one GPU's tuning / check (since 1.7.2) |
 | `faults: GPU3 (bus 04, RTX 3070) FAILED: Xid 13 ...` | the GPU that crashed; the miner steps it down and restarts itself (section 17) |
-| yellow `auto-uv: ...` / `auto-lock: ...` lines, orange failures and roll-backs | the automatic tuning (1.8.0, every coin; `--no-color` turns colours off) |
+| yellow `auto-uv: ...` / `auto-lock: ...` lines, orange failures and roll-backs | the automatic tuning (since 1.8.0, every coin; `--no-color` turns colours off) |
 | `[LOCK NOT HELD: GPU2]` on the stats line | the core clock lock of that GPU does not hold under load; auto-uv and auto-lock leave that GPU (section 25) |
 | `[neb] [  60s] GPU0 ...` | `--split` (section 27): a line of one group; the group name in front, in light blue |
 | `WARNING GPU1 (bus 05): FAULTY: ...` | NEB / Ting: 3 faults within 10 min at the card's safe offset: it pauses 10 min, then gets a new engine (section 29) |
@@ -299,9 +342,9 @@ If shares get rejected or the log shows `bad` hits, lower the core clock or the 
 
 Compare the result with the hash on the release page.
 
-* Linux: `sha256sum freeforgem-1.8.16-linux-x86_64.tar.gz freeforgem-1.8.16_hiveos.tar.gz`
-* Windows: `certutil -hashfile freeforgem-1.8.16-windows-x64.zip SHA256` or
-  `Get-FileHash freeforgem-1.8.16-windows-x64.zip -Algorithm SHA256`
+* Linux: `sha256sum freeforgem-1.8.19-linux-x86_64.tar.gz freeforgem-1.8.19_hiveos.tar.gz`
+* Windows: `certutil -hashfile freeforgem-1.8.19-windows-x64.zip SHA256` or
+  `Get-FileHash freeforgem-1.8.19-windows-x64.zip -Algorithm SHA256`
 
 ### 10. Dev fee — 1%
 
@@ -314,12 +357,14 @@ the miner falls back to the plain PRL fee wallet. The fee time stays 1%.
 With a pool list (section 22) the fee connection follows you: it always goes to the pool you are on at the moment its slot starts.
 The fee is a condition of the license: removing, reducing or redirecting it is not permitted (see [LICENSE](LICENSE), clause 3).
 
-**Every coin (1.8.0).** The fee is 1 % for every coin and always runs on a connection of its own, never inside your session:
+**Every coin (since 1.8.0).** The fee is 1 % for every coin and always runs on a connection of its own, never inside your session:
 Pearl and NOID: a second login on your pool (above); PROX: also a second login on your pool, proximamine only as the fallback (solo, suprnova, a refused fee login; section 21); CMFD: inside the engine, 36 s per hour per
 GPU (section 13); NEB: 60 s in every 100 minutes on your pool list, or on the public NEB pools when you mine solo or through a gate
 (worker `ffg`, section 24); Ting: 60 s in every 100 minutes on crypto-connection.net (worker `ffg`; solo without that pool, the
 node's blocks pay the developer during the slot, section 26). A slot whose fee connection was not ready is tried again up to 3 times,
 5 minutes apart, in the same cycle. With `--split` every group pays 1 % of its own cards' time (section 27).
+
+**Module coins and the CPU miner.** Tenrai (ffgtr): 1 %. SASEUL (ffgs): 1 % when `--referrer` is your own wallet (the developer's minute is then mined on Kavatar SL Pool `sl.kasplay.online:3333`, on your pool when that one cannot be reached); with another wallet or no `--referrer`: 2 % (1 % to the developer + 1 % referral), both on your pool. The CPU miner (ffg-cpu): 0 %.
 
 ### 11. Troubleshooting
 
@@ -333,7 +378,7 @@ node's blocks pay the developer during the slot, section 26). A slot whose fee c
 | Many rejected shares | lower the core clock (section 7), check cooling |
 | Hashrate drops after a few minutes, Task Manager shows *Video Encode* load | screen sharing, recording or streaming (Discord screen share, OBS, NVIDIA App / Instant Replay) runs on the same GPU and takes its share; stop it or turn off hardware acceleration in that program |
 | HiveOS says `Already installed` and nothing changes | the Installation URL must point to a new version |
-| HiveOS reboots the rig while several GPUs tune (`sreboot fast`, load average ≥ max_la, 28 on a 4C/8T CPU) | update to 1.7.2: much lower CPU load while tuning (load average ~2–3 on 8 GPUs instead of 24+); the tuning summary warns above 2 × the CPU threads |
+| HiveOS reboots the rig while several GPUs tune (`sreboot fast`, load average ≥ max_la, 28 on a 4C/8T CPU) | fixed since 1.7.2: much lower CPU load while tuning (load average ~2–3 on 8 GPUs instead of 24+); the tuning summary warns above 2 × the CPU threads |
 | Windows: the window closes at once | run `start.bat` from `cmd` to see the message; the path must not contain spaces or non-English letters |
 | Windows: `.exe` blocked by Defender / SmartScreen | *More info → Run anyway*, or add the folder to the exclusions; check the SHA-256 |
 | `WARNING GPU 0: no CUDA context yet (...)` at the start (Pearl) | the previous miner is still leaving that GPU; since 1.8.0 the miner waits for it (up to 60 s) instead of stopping |
@@ -429,8 +474,10 @@ auto-uv: GPU0 (bus 04, RTX 3070) step +255: ok (...), 94.0 W, 1560 MHz, 58 C
 auto-uv: GPU0 (bus 04, RTX 3070) step +270: FAILED (...)
 auto-uv: GPU0 (bus 04, RTX 3070) offset +225 -> +240, 98.4 W -> 86.5 W, saved
 ```
-   * `auto-uv paused for this GPU for 24 h`: the card had an error at the found offset; it mines at your own offset and
-     the tuner tries again after 24 h (or after `--uv-reset`).
+   * `auto-uv paused for this GPU at these clocks for 6 h`: the card had an error at the found offset; it mines at your own
+     offset and the tuner tries again by itself after 6 h (since 1.8.17; before: 24 h), from a start below the offset that failed
+     (earlier: Re-tune in FFGD or `--uv-reset`). A pause written by an earlier version runs out at the time it recorded.
+     Several failures in a row still switch auto-uv off for the GPU for 24 h.
    * `start offset ... leaves no room below the cap`: your offset is already at `UV_MAX` (or the card's default limit, shown
      in brackets) or higher; raise `UV_MAX` if you are sure the card takes more.
    * `no safe offset above ... was found`: the card does not take more than your own value; nothing is changed.
@@ -501,6 +548,7 @@ offset first. Use it at your own risk, as with any overclocking.
 | `--uv-reval-hours H` | re-validation interval while mining (default 6, `0` = never) |
 | `--uv-dir DIR` | where `uv.json` and `uv-restore.json` are kept (also `FFGP_STATE_DIR`) |
 | `--auto-uv-dry-run` | only logs which GPUs would be changed (CUDA device → NVML device, bus id) and their ranges; changes nothing |
+| `--pearl-kernel auto\|v4\|classic` | Pearl (since 1.8.17): which GPU kernel mines. `auto` (default) = the new kernel where every card and the RAM allow it; `classic` = always the previous kernels; `v4` = the new kernel where possible. The environment variable `FFG_PEARL_V4=0` still works: `auto` (or no argument) leaves the choice to it, `v4` and `classic` win over it. auto-uv keeps its results per kernel |
 | `--uv-parallel N\|auto` | how many GPUs are tuned at the same time (default `auto`; every coin since 1.8.1, section 30) |
 | `--uv-unpause` | forget the rig's auto-uv caution and pause (also `--uv-parallel-reset`; every coin since 1.8.1, section 30) |
 
@@ -510,14 +558,14 @@ offset first. Use it at your own risk, as with any overclocking.
 extended. An explicit `--uv-max` is used as given. Example for 2× RTX 2060 SUPER, 3× RTX 3070 Laptop and a CMP 40HX
 with your own limits on the Turing cards only: `--auto-uv --uv-max 225,225,-,-,-,150`.
 
-**Per-GPU lists (1.7.8, every coin):** every option that takes one value per GPU (`--devices`, `--lock-cclock`, `--lock-mclock`,
+**Per-GPU lists (since 1.7.8, every coin):** every option that takes one value per GPU (`--devices`, `--lock-cclock`, `--lock-mclock`,
 `--moffset`, `--uv-offset`, `--uv-max`, `--uv-min`, `--temp-limit`, `--temp-stop`) accepts commas, semicolons or spaces, also mixed:
 `--lock-cclock 1500,1650`, `1500;1650`, `"1500 1650"`, `1500, 1650 1800`, and without quotes `--lock-cclock 1500 1650 1800` (the numbers
 after the option are its values up to the next option; negative values count: `--uv-offset -100 50`). The same in HiveOS *Extra config*
 and in the `.bat` files. An empty field between commas / semicolons (or `-`) = that GPU's default. Since 1.8.0 a list of any length works (a shorter
 list gives its last value to the other GPUs, section 28); before, a wrong number of values was an error.
 
-**GPU clock control (optional, NVML; needs root / Administrator, works on Windows — new in 1.4.9).** `--lock-cclock N` locks the core clock to N MHz (like `nvidia-smi -lgc N,N`), `--lock-mclock N` locks the memory clock to N MHz (like `-lmc`), and `--moffset N` sets a memory-clock offset in MHz, which may be negative (needs driver 555+). Each takes one value for all GPUs, or a comma-separated list in `--devices` order (one value per device). The settings are applied at start and undone on exit (Ctrl-C / SIGTERM / crash). **Since 1.7.1 a lock that was there before is put back instead of removed:** on HiveOS the lock of the OC profile (*Lock Core Clock* / *Lock Memory Clock*, read from `/hive-config/nvidia-oc.conf`; before 1.7.1 a test run with `--lock-cclock` left a rig without its HiveOS lock); elsewhere NVML cannot read a lock back, so name it in `FFG_RESTORE_CCLOCK` / `FFG_RESTORE_MCLOCK` (the FreeForGemPear names `FFGP_RESTORE_*` work too; one value or a list per GPU, 0 = none), otherwise the clock is reset to default as before. The log says what happens: `core clock locked to 1500 MHz; lock before: 1470 MHz (HiveOS OC profile), put back on exit`, at exit `core clock lock 1470 MHz put back`. After a crash or `kill -9` the next start does the same. On Windows set `LOCK_CCLOCK`, `LOCK_MCLOCK`, `MOFFSET` in the `.bat` file. Example: `--lock-cclock 1500 --lock-mclock 810 --moffset -200`. **RTX 30 hint (1.7.7):** for Pearl on RTX 30 (Ampere) the best efficiency per watt is at a core lock of about 1530 MHz (+3.6% per watt for -1.9% speed against 1560, measured on an RTX 3070; 1515 and below is a plateau). The miner only says so: when an RTX 30 runs without a core lock or above 1530, the start log has one `clocks: hint: ... try --lock-cclock 1530` line; nothing is set for you. With `--auto-uv`, a new lock means a tuning of its own (profiles are kept per core lock). After the first minute of mining the miner checks the real memory clock of each locked card under load and prints one yellow warning if it is not the locked one (e.g. `--lock-mclock 405` on an RTX 3070: the card computes at 810 MHz, the lowest it allows under load); the lock itself is left as it is.
+**GPU clock control (optional, NVML; needs root / Administrator, works on Windows — new in 1.4.9).** `--lock-cclock N` locks the core clock to N MHz (like `nvidia-smi -lgc N,N`), `--lock-mclock N` locks the memory clock to N MHz (like `-lmc`), and `--moffset N` sets a memory-clock offset in MHz, which may be negative (needs driver 555+). Each takes one value for all GPUs, or a comma-separated list in `--devices` order (one value per device). The settings are applied at start and undone on exit (Ctrl-C / SIGTERM / crash). **Since 1.7.1 a lock that was there before is put back instead of removed:** on HiveOS the lock of the OC profile (*Lock Core Clock* / *Lock Memory Clock*, read from `/hive-config/nvidia-oc.conf`; before 1.7.1 a test run with `--lock-cclock` left a rig without its HiveOS lock); elsewhere NVML cannot read a lock back, so name it in `FFG_RESTORE_CCLOCK` / `FFG_RESTORE_MCLOCK` (the FreeForGemPear names `FFGP_RESTORE_*` work too; one value or a list per GPU, 0 = none), otherwise the clock is reset to default as before. The log says what happens: `core clock locked to 1500 MHz; lock before: 1470 MHz (HiveOS OC profile), put back on exit`, at exit `core clock lock 1470 MHz put back`. After a crash or `kill -9` the next start does the same. On Windows set `LOCK_CCLOCK`, `LOCK_MCLOCK`, `MOFFSET` in the `.bat` file. Example: `--lock-cclock 1500 --lock-mclock 810 --moffset -200`. **RTX 30 hint (since 1.7.7):** for Pearl on RTX 30 (Ampere) the best efficiency per watt is at a core lock of about 1530 MHz (+3.6% per watt for -1.9% speed against 1560, measured on an RTX 3070; 1515 and below is a plateau). The miner only says so: when an RTX 30 runs without a core lock or above 1530, the start log has one `clocks: hint: ... try --lock-cclock 1530` line; nothing is set for you. With `--auto-uv`, a new lock means a tuning of its own (profiles are kept per core lock). After the first minute of mining the miner checks the real memory clock of each locked card under load and prints one yellow warning if it is not the locked one (e.g. `--lock-mclock 405` on an RTX 3070: the card computes at 810 MHz, the lowest it allows under load); the lock itself is left as it is.
 
 Default location of the files: next to the binary (Windows: the miner folder), on HiveOS `/hive-config/freeforgem`
 (survives miner updates and reboots). **Reset:** `freeforgem --uv-reset` (or delete `uv.json`).
@@ -621,7 +669,7 @@ Safe settings: stock clocks, a power limit, or a core lock (`--lock-cclock`).
 **`--auto-uv` for CMFD (NVIDIA).** With `--auto-uv` (HiveOS: *Extra config arguments*; Windows: `AUTO_UV=1` in
 `start-cmfd.bat`, run as Administrator) the miner finds an undervolt **for CMFD itself**, separate from the Pearl result.
 After the model is prepared and before the engine starts, every card is tuned on the real CMFD model: the core offset goes
-up from `--uv-min` (default since 1.8.1: close to the expected result; before: one step above 0) to `--uv-max` (default since 1.8.1:
+up from `--uv-min` (default since 1.8.1: about +90, Turing +60; before: one step above 0) to `--uv-max` (default since 1.8.1:
 the driver's range, no limit of the miner's own; section 12), every step is checked **bit-exactly** against stock, together with the
 official Common Foundry 1.0.16 test vector, and the result keeps a safety margin (`--uv-keep-last` keeps the last good
 step) and is confirmed by a longer check. It is saved in `uv.json` (section `cmfd`, per card UUID, with the driver and the
@@ -791,8 +839,8 @@ RTX 3070, memory 810 MHz, power limit 135 W, 60 s per point:
 | speed 1650 | 369.5 | 881 | 0.419 |
 | speed 1750 | 393.0 | 1014 | 0.388 |
 
-¹ 1.7.2 final (27.10.2026); the other rows: eff 1.7.2-beta2 (26.10), speed 1.7.2-beta4 (27.10), same rig and settings. The
-1.7.2 tuning reaches +150..+240 at eff 1300 (+120..+150 before).
+¹ measured with 1.7.2 final (27.10.2026); the other eff rows measured with 1.7.2-beta2 (26.10), the other speed rows measured with 1.7.2-beta4 (27.10), same rig and settings. Since
+1.7.2 the tuning reaches +150..+240 at eff 1300 (+120..+150 before).
 
 **eff 1300** is recommended for the best MH/W (0.491). eff 1400 adds only +8 % MH/s for +16 % power. **speed 1500** is the
 choice for more hashrate: +31 % MH/s over eff 1300 for +36 % power (0.473 MH/W, about 4 % less efficient).
@@ -837,7 +885,7 @@ wrong NOID results; RTX 4070 Ti: the owner's Pearl +300 crashes NOID). So:
 **Log (NOID)**
 
 ```
-FreeForGem 1.7.2 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
+FreeForGem 1.8.19 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
 [noid-pool:user] subscribed: parano1d-stratum-v1, nonce_bits 64, session namespace 24e67d0000000200
 new job 46f6...0000 [user] height 239348 (share target 0000003fffffffff.., expires in 262s)
 [  60s] GPU0 34.700 (73 W, 0.474 MH/W) | total 34.700 MH/s, 73 W, 0.474 MH/W | hits 412 (bad 0, stale 0) | user sub 3 acc 3 rej 0 (stale 0, skipped 0) | fee sub 0 acc 0 rej 0
@@ -891,7 +939,7 @@ auto-uv (noid): GPU0: wrong GPU results at offset +280 (CPU check of a hit / wat
 
 **Why.** The undervolt edge moves with the core clock: an offset verified at 1410 MHz is not safe at 1805 MHz. On an 8x RTX 3070
 HiveOS rig another miner left a 1400 MHz lock behind, auto-uv found offsets of +450 and more there, and after the HiveOS 1805 MHz lock came back
-these offsets were "applied without a start check": illegal memory access, Xid 13/43, a restart loop. 1.7.2 changes this:
+these offsets were "applied without a start check": illegal memory access, Xid 13/43, a restart loop. Since 1.7.2:
 
 **One profile per lock.** auto-uv keeps one result per GPU, per coin / NOID mode and per core clock lock (`uv.json`, sections
 `profiles`, `noid`, `cmfd_profiles`; the memory lock is part of the key when the miner sets it, e.g. `1805/mem810`):
@@ -912,7 +960,7 @@ these offsets were "applied without a start check": illegal memory access, Xid 1
 
 **Mining during tuning.** Before 1.7.2 no GPU mined until every GPU was tuned (~25 min on the 8-GPU rig). Now mining starts at
 once; each GPU's checks and tuning run in the background while the GPUs mine. Since 1.8.1 this includes the GPU under check or
-tuning, on every coin, at a somewhat lower hashrate (section 30); in 1.7.2-1.8.0 only that GPU paused. The RAM
+tuning, on every coin, at a somewhat lower hashrate (section 30); from 1.7.2 up to 1.8.0 only that GPU paused. The RAM
 queue of the checks ("waits its turn for a check") lets the waiting GPU mine meanwhile.
 
 **Your offset.** On HiveOS the offset put back on exit is the OC profile's *Core Clock* value of that GPU (`/hive-config/nvidia-oc.conf`),
@@ -921,7 +969,7 @@ is replaced by the profile value. A result verified below your offset at these c
 past the edge there); it is never kept unchecked. A tuning whose start offset itself fails looks for a lower one that passes
 and keeps it as the profile. `WARNING`: a single `--lock-cclock` value for all GPUs replaces per-GPU HiveOS locks.
 
-**Where a tuning starts (1.7.2).** On an RTX 3070 / 3070 Ti / 3060 Ti (and RTX 3080/3090 for NOID) the search starts near the
+**Where a tuning starts (since 1.7.2).** On an RTX 3070 / 3070 Ti / 3060 Ti (and RTX 3080/3090 for NOID) the search starts near the
 expected edge for the core lock (`--lock-cclock`, else the HiveOS profile's lock), so the tuning takes fewer steps; it stops at
 the first failing step or when a step no longer lowers the power. `--uv-min N` overrides the start.
 
@@ -970,7 +1018,7 @@ The log says why: `idle: the PC is in use (chrome.exe uses 20 % GPU): mining pau
 the 10 s line ends with `[PAUSED: PC in use]` or `[LIGHT 30 %: PC in use]`. The dev fee counts the mining time only (a pause
 stops its clock). Idle mode needs the miner in the user's own session: start.bat, or a scheduled task "at log on" of that
 user — not a service or a task "run whether the user is logged on or not" (the miner refuses to start there). Since 1.7.6 it
-works with Pearl, NOID and CMFD (1.7.5: Pearl only). NOID: `pause` and `light:PCT` as for Pearl. CMFD: the engine is an external program
+works with Pearl, NOID and CMFD (up to 1.7.5: Pearl only). NOID: `pause` and `light:PCT` as for Pearl. CMFD: the engine is an external program
 without a light load, so `light` pauses too: the engines stop while the PC is in use (the model is loaded again when they start), the owner's
 clocks and offsets are back on the cards, the tuned offsets come back with the engines; its dev fee runs on the engine's own mining time.
 On Linux / HiveOS `--idle` is ignored.
@@ -1044,7 +1092,7 @@ address (on InnovLab: your holder id, 64 hex), Pool: *Configure in miner*, Miner
 | Field | proximamine | InnovLab | solo (your node) |
 |---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | same | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | same | same |
 | Hash algorithm | leave `----` (HiveOS has no `proxima` in its list) | same | same |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (WAL = holder id) | `%WORKER_NAME%` |
 | Pool URL | `stratum+ssl://pool.proximamine.com:3334` | `innov+tls://eu3.innovlab.cc:19701` (or `global.`, `us3.`, `hk.innovlab.cc:19701`) | `http://NODE_IP:PORT` (the node's `mine.seeker.listen`) |
@@ -1061,7 +1109,7 @@ You can simply delete the line: the miner then runs at the card's own clocks.
 
 | GPU | `--lock-cclock` | measured (memory at its lowest clock, 0 wrong hashes at every point) |
 |---|---|---|
-| RTX 3070 | `1500` | 2.66 GH/s, 87 W, 0.031 GH/W (final 1.7.8 build, auto-lock run with `--uv-offset 120`). Higher locks cost efficiency: 1700 3.03 GH/s, 111 W, 0.027 GH/W; 1900 3.37 GH/s, 160 W, 0.021 GH/W |
+| RTX 3070 | `1500` | 2.66 GH/s, 87 W, 0.031 GH/W (measured with 1.7.8 final, auto-lock run with `--uv-offset 120`). Higher locks cost efficiency: 1700 3.03 GH/s, 111 W, 0.027 GH/W; 1900 3.37 GH/s, 160 W, 0.021 GH/W |
 | RTX 3070 Laptop | `1500` | +270: 2.23 GH/s, 53 W, 0.042 GH/W (1650 +270 0.040, 1800 +270 0.033 GH/W); the watts are what the laptop driver reports (GPU only) |
 | RTX 3080 Ti | `1500` | +210: 4.40 GH/s, 147 W, 0.030 GH/W (at 1500 the offset does not lower the power: the voltage is already at its minimum). For speed `1800`, +270: 5.28 GH/s, 201 W, 0.026 GH/W |
 | RTX 4070 Ti | `2450` | +270: 5.47 GH/s, 142 W, 0.0385 GH/W: 37 % more hashrate than at 1800 (4.00 GH/s, 102 W, 0.039 GH/W) for almost the same efficiency. On Ada the efficiency hardly depends on the lock (1500 +270 0.038, 1650 0.037, 2200 0.037 GH/W) |
@@ -1294,7 +1342,7 @@ uses more power). `--auto-lock-goal profit` chooses by income minus electricity:
 - **Privacy.** Without goal profit the miner connects only to your pool (and, unless `--no-update-check`, to github.com once in 12 h for
   the release check). With goal profit it also sends **plain HTTPS GET requests** to the tickers above and to the network
   APIs (LuckyPool `api/stats` for Pearl, InnovLab `proxima/v1/stats` for PROX): at the start and every `--auto-lock-reprice-hours`. A
-  request carries only the URL of the public ticker, `Host` and `User-Agent: FreeForGem/1.7.8` — no wallet, worker, pool, hash rate
+  request carries only the URL of the public ticker, `Host` and `User-Agent: FreeForGem/1.8.19` — no wallet, worker, pool, hash rate
   or anything else of yours, no cookies; nothing is posted. Of course every server sees your IP address. `--coin-price X` turns the
   ticker requests off; the network API of PROX (and of Pearl on a pool without heights) is still asked.
 - Saved in `autolock.json` besides the points: the goal and, under `money`, the last price and network data per coin (time, source).
@@ -1324,7 +1372,9 @@ command line works unchanged with `--algo neb` (or `--coin neb`); the NEB option
   rate over the last 15 minutes (each block brings a new model, so the rate changes from block to block).
 - **Memory clock.** NEB is memory bound. A HiveOS OC profile that locks the memory low (Pearl's 810 MHz) is replaced by the
   card's maximum while NEB mines and put back on exit (`--keep-hive-mem` keeps the profile's lock; `--table-mclock N`:
-  below). A Pearl run keeps its 810 MHz lock as before:
+  below). The same holds for an explicit `--lock-mclock` below half of the card's maximum (a Pearl flight sheet's
+  `--lock-mclock 810` copied to NEB): since 1.8.13 NEB does not apply it, locks the maximum and says so at start
+  (`--force-mclock` applies the value as given). A Pearl run keeps its 810 MHz lock as before:
   the memory policy belongs to the coin, and every lock a run sets is put back when it ends.
 - **`--table-mclock N`** (e.g. `810`): the memory is locked to N only while a GPU mines in the NEB mode that hardly uses it
   (RTX 3070: -0.5 % rate, -10 W, +8-10 % MA/W); the rest of the time the memory runs at its full clock. A per-GPU list as
@@ -1340,7 +1390,7 @@ command line works unchanged with `--algo neb` (or `--coin neb`); the NEB option
   limit in force.
 - **One engine process per GPU.** A CUDA fault on one GPU (Xid 31/43) restarts only that GPU in a few seconds; the others
   keep mining. `--single-process` runs all GPUs in the miner process (as FFGN before 1.0.11). Pearl, NOID, CMFD and PROX stay
-  single-process in 1.8.0.
+  single-process.
 - **Every nonce is checked** again on the CPU before it is sent; `--self-test` checks the engine (90 checks).
 - **auto-uv / auto-lock** work for NEB as in FFGN (tuning while mining). Saved NEB profiles of FFGN
   (`/hive-config/ffgn/uv.json`, or an `ffgn*` folder next to this one) are taken over on the first NEB start; nothing is tuned
@@ -1348,7 +1398,7 @@ command line works unchanged with `--algo neb` (or `--coin neb`); the NEB option
 - **Dev fee** 1 %: one 60 s slot in every 100 minutes, always on a connection of its own (never a second login in your
   session): on your pool list when you mine on a pool, on the public NEB pools when you mine solo or through a gate; worker
   `ffg`. A slot whose connection was not ready is tried again up to 3 times.
-- Profit switching between Pearl and NEB is not in 1.8.0 (`--auto-lock-goal profit` is refused for NEB).
+- Profit switching between Pearl and NEB is not there yet (`--auto-lock-goal profit` is refused for NEB).
 
 **HiveOS flight sheet.** Coin `NEB` (add it as a custom coin if it is not in the list), wallet `neb1...`, Pool *Configure in
 miner*, Miner *Custom* → *Setup Miner Config*:
@@ -1356,7 +1406,7 @@ miner*, Miner *Custom* → *Setup Miner Config*:
 | Field | Suprnova | your gate |
 |---|---|---|
 | Miner name | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | same |
 | Hash algorithm | `nebhash` | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (the blocks pay the node's `--miner-lock`) |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` (with a backup: `stratum+tcp://neb.suprnova.cc:7804,stratum+tcp://neb.suprnova.cc:7805`) | `neb://GATE_IP:3442` |
@@ -1374,7 +1424,7 @@ profile's lock back when it stops. HiveOS shows khs (MA/s x 1000), the 15-minute
 **Log line:** `[  60s] GPU0 165.0 (118 W, 1.40 MA/W) | total 165.0 MA/s, 118 W, 1.40 MA/W | found 3 (bad 0) | user sub 3 acc 3 rej 0 (stale 0) | ...`.
 Tests: `--algo neb --self-test`, `--algo neb --hash-bench 30`, `--algo neb --pool-check --pool ...`.
 
-**A measurement** (a 4-minute test run of a 1.8.0 build, RTX 3070, Suprnova, core lock 1680 MHz, offset +210,
+**A measurement** (a 4-minute test run, measured with 1.8.0, RTX 3070, Suprnova, core lock 1680 MHz, offset +210,
 `--table-mclock 810`): about 165 MA/s at 118 W, **1.40 MA/W**, 27 of 27 shares accepted. The NEB rate changes with every
 block's model, so compare settings over hours, not minutes.
 
@@ -1386,6 +1436,7 @@ block's model, so compare settings over hours, not minutes.
 | `--table-mclock N` | the low memory clock only where NEB hardly uses the memory (above) |
 | `--tbig auto\|on\|off`, `--tbig-gb G` | the extra speed-up table (above) |
 | `--keep-hive-mem` | keep a low memory lock of the HiveOS OC profile (NEB mines much slower with it) |
+| `--force-mclock` | apply `--lock-mclock` even below half of the card's maximum (NEB mines much slower with it) |
 | `--power-limit N` / `--pl N` | optional power limit, off by default (above) |
 | `--single-process` | all GPUs in the miner process instead of one engine process per GPU |
 | `--reboot-on-lost-gpu MIN`, `--debug-timing` | section 29 |
@@ -1439,6 +1490,7 @@ block's model, so compare settings over hours, not minutes.
 | `--tbig auto\|on\|off`, `--tbig-gb G` | NEB | extra speed-up table | 24 |
 | `--power-limit N` / `--pl N` | NEB | optional power limit, off by default | 24 |
 | `--keep-hive-mem` | NEB | keep a low memory lock of the OC profile | 24 |
+| `--force-mclock` | NEB | apply a low `--lock-mclock` as given | 24 |
 | `--reboot-on-lost-gpu MIN` | NEB | reboot the rig after a GPU is lost for MIN minutes (opt-in) | 29 |
 | `--debug-timing` | NEB | the times of every share (stale-share diagnosis) | 29 |
 | `--single-process` | NEB, Ting | all GPUs in one process | 29 |
@@ -1450,6 +1502,9 @@ The Ting miner FFGT (0.2.2) is a coin of FreeForGem since 1.8.0: the same kernel
 `tinggpu_cl` for OpenCL), the same results bit for bit. NVIDIA GTX 10 and newer, AMD through OpenCL. All options:
 `freeforgem --algo ting --help`.
 
+- **AMD under Linux.** Run as root (HiveOS does) or add the user to the `render` and `video` groups
+  (`sudo usermod -aG render,video $USER`, log in again): without access to `/dev/dri/renderD*` OpenCL sees no card, and the
+  miner says `no access to /dev/dri/renderD128 — run as root … or add the user to the render group`.
 - **Coin choice.** `--algo ting` (also `dlr`, `daler`, `ting-sha256`), or by itself from a `crypto-connection.net` pool, a
   `ting://` gate URL, `--node-dir` or `--node-token-file`.
 - **Wallet** = your Ting account, 64 hex digits (Ting ID app or `ting wallet account`); a `&net=...` tail is cut off. The worker
@@ -1566,7 +1621,7 @@ Example: GPU0 and GPU1 mine NEB on Suprnova, GPU2 and GPU3 Pearl on Kryptex:
 | Field | Value |
 |---|---|
 | Coin, Wallet | `NEB`, your `neb1...` wallet |
-| Miner | *Custom* `freeforgem`, the Installation URL of 1.8.0 |
+| Miner | *Custom* `freeforgem`, the Installation URL of this release |
 | Hash algorithm | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` |
@@ -1580,12 +1635,12 @@ get 810 back on exit), the Pearl cards keep it. Both groups use the worker name 
 What the HiveOS dashboard shows: the algo and the total of the group with the most cards (of groups with as many cards,
 the first one in `--split`); per card its own rate; when the coins have different units, every card is given as its plain rate per second (NEB
 attempts/s, Pearl hashes/s), so do not compare those numbers across coins; accepted and rejected shares are the sum of all
-groups; the version column lists every group with its efficiency, e.g. `1.8.1 split: neb 1.40 MA/W + pearl 0.61 TH/W`. HiveOS
+groups; the version column lists every group with its efficiency, e.g. `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`. HiveOS
 shows one `freeforgem` process per group (and per GPU for NEB / Ting). Tested on a 4-card HiveOS rig (2 NEB + 2 Pearl): when one
 NEB card hung at an auto-uv step only that card's engine restarted; the other three cards kept mining. Step-by-step:
 [HIVEOS.md](HIVEOS.md).
 
-Not in 1.8.0: `--split auto` by card family and profit switching per group (next release).
+Not there yet: `--split auto` by card family and profit switching per group (next release).
 
 ### 28. Per-GPU lists of any length, new in 1.8.0
 
@@ -1643,7 +1698,7 @@ once per 60 minutes (the time is kept across reboots in `reboot-on-lost-gpu.json
 and the command comes first. With FFG_NO_REBOOT=1 or `--single-process` it only logs. Recommended on rigs: `10`.
 
 **One engine process per GPU** (NEB, Ting): a CUDA fault on one card (Xid 31 / 43, an illegal memory access) restarts only that
-card's engine in a few seconds; the other cards keep mining. Pearl, NOID and PROX keep one process for all GPUs in 1.8.0; CMFD
+card's engine in a few seconds; the other cards keep mining. Pearl, NOID and PROX keep one process for all GPUs; CMFD
 keeps its engines as before.
 
 **Pearl: the CUDA context at the start.** Right after another program has left the GPU, the driver may refuse a new context
@@ -1664,7 +1719,7 @@ Ting, CMFD and NEB. Shares go to the pool through the whole tuning and the pool 
 several times shorter than in 1.8.0, all cards are tuned at once, and every step is still checked bit for bit; a wrong result is
 rolled back. The figures below were measured on our rigs (RTX 3070); read them as "about".
 
-![auto-uv on PROX: all four cards tune at once while they mine](docs/img/ffg181-autouv-prox-tuning.png)
+![auto-uv on PROX: all four cards tune at once, each step checked while the card mines](docs/img/ffg181-autouv-prox-tuning.png)
 
 | Coin (RTX 3070) | Tuning from scratch, 4-card rig | What the tuning gives |
 |---|---|---|
@@ -1676,41 +1731,59 @@ rolled back. The figures below were measured on our rigs (RTX 3070); read them a
 | Pearl, 8 cards, lock 1680 | all 8 at once | 0.660 → 0.677 TH/W at the same 601 TH/s (−72 W, −7.8 % for the rig) |
 
 - **Mining during the tuning.** Before 1.8.1 a card stopped mining at every tuning step (Pearl: up to about 14 minutes without
-  hashrate, the pool lost the worker). Now the card mines all the time; its hashrate is somewhat lower only while a step is
-  checked, and full again afterwards. The Pearl warm-up mines too.
-- **All cards at once.** As many cards are tuned at the same time as the rig's free RAM allows, usually all of them. After
-  trouble of the whole rig (a card lost from the bus, all cards stalled) the miner gets careful and tunes one card at a time, and
-  remembers that for the rig. `--uv-parallel N` sets the number by hand; `--uv-parallel-reset` forgets the caution.
-- **A short start.** The search starts close to the expected result instead of 0. `--uv-min N` sets the start by hand.
-- **No built-in ceiling.** The offset climbs as long as it saves power; the limit is the range of the card's driver or your own
-  `--uv-max N`. The miner's old per-card ceilings are gone; a saved result that stopped at such an old ceiling climbs on at the
-  next start.
-- **A failure is no reason to start over.** After a failed step or a crash while mining the card goes on 2 steps below the failed
-  offset (never above the last confirmed one) and keeps the steps that passed. Progress is saved after every step, so a stop in
-  the middle of a tuning loses nothing.
-- **Faults are counted per coin.** A card that keeps crashing is left out of mining for a while; the screen shows `OUT 14m` (the
-  minutes left), and the card comes back by itself. A card left out on one coin mines another one. A start you make (a miner
-  restart, a new flight sheet, a reboot after a clean stop) gives the card a new chance.
-- **Guards against an endless tuning and restarts** (every coin): repeated failures on a card switch its auto-uv off for 24 hours
-  (the card mines at its last confirmed offset); repeated restarts of the rig during a tuning pause the tuning until `--uv-unpause`
-  / `--uv-reset-all` or a new version; an unfinished tuning goes on at the next start. Only real failures count: a fault at the
-  edge of a tuning does not. The states show on the screen, the stats line, the API and HiveOS: `[AUTO-UV GPU3 OFF 24h]`,
-  `[AUTO-UV PAUSED]`, `[AUTO-UV NOT CALM]`.
-- **Turing (RTX 20xx, GTX 16xx, CMP HX), every coin:** a result is confirmed longer on its mining load before it counts, and a
-  card that crashes again soon after goes back at once to its stable offset instead of stepping down again and again. A Turing
-  profile tuned by an older version gets this longer check once.
-- **Pearl, a new miner core only** (the same driver and locks): the saved result gets a short check and the card mines at once.
+  hashrate, the pool lost the worker). Now the card mines at every step; its hashrate is somewhat lower only while a step is
+  checked (NOID about half: there a short tuning was chosen over the hashrate during it) and full again afterwards. The Pearl
+  warm-up mines too.
+- **All cards at once.** The tuning takes as many cards at a time as the rig's free RAM allows, usually all of them, from the
+  start. Only after trouble of the whole rig (a card lost from the bus, a hanging check, all cards stalled, wrong results of a
+  mining card) it goes on with 1 card at a time, and the rig remembers that caution. A card's own fault at the edge of its own
+  tuning is no such trouble. `--uv-parallel N` sets the number by hand; `--uv-parallel-reset` forgets the caution.
+- **A short start.** The search starts at about +90 (Turing: +60) instead of 0, climbs in large steps and refines only near the
+  edge. `--uv-min N` sets the start by hand.
+- **No built-in ceiling.** The offset climbs as long as every step lowers the power; it stops where the power no longer falls or
+  at the first failing check. The limit is the range of the card's driver (e.g. +1000) or your own `--uv-max N`. The miner's
+  old per-card ceilings are gone; a saved result that stopped at such an old ceiling climbs on from it at the next start.
+- **After a failure: "failed − 2 steps".** A step that fails (Xid, a wrong result, an engine crash) is no reason to start over:
+  the card goes on 2 steps below the failed offset and keeps the steps that passed. The same after a crash while mining: the
+  next start puts the card at once 2 steps below the crashed offset (never above the last confirmed one), checks it shortly and
+  mines. Progress is saved after every step, so a stop in the middle of a tuning loses nothing.
+- **Faults are counted per coin.** A card that keeps crashing is left out of mining for a while; the table and the stats line
+  show `OUT 14m` (the minutes left), not DEAD: the card comes back by itself. The count and the time out are kept separately for
+  every coin (a card left out on NEB mines Pearl). A start you make (a miner restart, a new flight sheet, a reboot after a clean
+  stop) gives the card a new chance; a restart of the miner after a fault, or a reboot loop caused by that card, does not.
+- **Guards against an endless tuning and restarts** (every coin): 3 failures in a row on a card switch its auto-uv off for 24
+  hours (the card mines at its last confirmed offset); 2 restarts of the rig within an hour during a tuning pause the tuning
+  until `--uv-unpause` / `--uv-reset-all` or a new version; a time budget per card and per start, an unfinished tuning goes on at
+  the next start from the saved step. A restart at the edge of a card's own tuning does not count. The states show in the table,
+  the stats line, the API and HiveOS: `[AUTO-UV GPU3 OFF 24h]`, `[AUTO-UV PAUSED]`, `[AUTO-UV NOT CALM]`.
+- **Pearl, a new miner core only** (the same driver and locks): the saved result gets a short check, about 30 s, and the card
+  mines at once.
 - **Every result says how long it took** (`RESULT ... tuning took 1 min 58 s, 6 checks`); the RIG row of the table shows the
   saving of the whole rig and the tuning time (`-8.5% in 1m 32s`).
+- **Turing (RTX 20xx, GTX 16xx, CMP 30HX/40HX/50HX), every coin.** The found result is confirmed at least 5 minutes on its
+  mining load before it counts (OFFSET keeps `✓ confirm` longer). A second crash while mining within 30 minutes takes the card at
+  once back to its stable offset (or the offset its climb started from) instead of more 2-step roll-backs; the time of the last
+  crash is remembered across restarts. A Turing profile tuned before 1.8.1 is held 5 minutes once on its mining load (OFFSET
+  `▸ check`): after a clean hold it is marked (`turing-held.json` in the state folder) and never held again; a fault during the
+  hold follows the coin's usual rules.
+- **The 24-hour guard counts only real failures:** a failure found at a start counts against the card only at or below the offset
+  it had confirmed; one above it is the edge of a tuning and does not switch auto-uv off.
+- **A step that faults without an Xid** (Windows: the engine dies) restarts the card below that step, not at the driver's offset;
+  a confirmation after a fault goes straight to an offset under the card's cap (Ting, NEB) instead of minutes without a verdict.
 
 ![auto-uv on Ting: a step at +360 failed on two cards; they mine on 2 steps lower](docs/img/ffg181-autouv-ting-failed.png)
 
 **One-shot flags.** `--uv-reset`, `--uv-reset-all`, `--uv-unpause` (the same as `--uv-parallel-reset`) and `--auto-lock-reset`
-act **once, at a start you make**: a miner restart or stop + start, a new flight sheet, a start by hand, a reboot after a clean
-stop. A restart after a fault skips them, so a crash cannot wipe the progress. Add these flags for one start and take them out of
-the flight sheet afterwards: `--uv-reset` left in the sheet starts the tuning from scratch at every restart you make, and **never
-keep `--uv-unpause` in the flight sheet**: it would lift the restart guard at every start.
+act **once per command line** (since 1.8.17): at the first start with them, and not again while the arguments stay the same. A restart
+with the same arguments is no new request, whoever makes it: a restart after a fault (the miner's own, start.ps1's, HiveOS'),
+HiveOS' miner restart, the FFGD LLM add-on giving a card to a model and taking it back, an FFG update, a reboot. The log says so
+(`--uv-reset SKIPPED at this start: it already acted 3 h ago with this same command line ...`). To tune again: **Re-tune** in
+FFGD (it acts once and changes no setting), or start once without the flag and then with it again; a new flight sheet that has
+the flag acts once too. `--uv-unpause` (`--uv-parallel-reset`) acts once more for each new pause or "1 GPU at a time" caution
+recorded after it acted (the log says so). `--uv-reset` also forgets the rig's "1 GPU at a time" caution and starts the tuning time anew. Still
+take these flags out of the flight sheet after use, and **never keep `--uv-unpause` in it**.
 
+`FFG_UV_CHILD=1` brings the old way back (every step with the card's mining stopped); it is meant for diagnosis only.
 CMFD: the efficiency is in FW/W.
 
 ### 31. The screen: a table of the GPUs, new in 1.8.1
@@ -1719,7 +1792,7 @@ In a terminal (the HiveOS miner screen, a Windows console or Windows Terminal, a
 in place, instead of a scrolling log. **The log itself does not change:** the log file, `tee`, HiveOS `miner log` and h-stats.sh
 get every line exactly as before.
 
-![FreeForGem 1.8.1 on NEB, 4× RTX 3070, a few seconds after the start](docs/img/ffg181-screen-neb.png)
+![measured with 1.8.1: FreeForGem on NEB, 4× RTX 3070, a few seconds after the start](docs/img/ffg181-screen-neb.png)
 
 **Modes**
 
@@ -1738,10 +1811,10 @@ get every line exactly as before.
 |---|---|
 | first | the version (blue bar), the coin (purple) and its algorithm; on the right `up`, how long the miner runs |
 | `pool` | the pool and the worker (the worker in green); with `--split` every group's own |
-| `net` | as far as the coin has it: block height, the job's id and age (`job 3440026a 8s`), the share difficulty (`share d 1.50G`; yellow when the pool has dropped it far below normal) and the network's in the same unit (`net d 442T`), the data set or model (NEB `data slot 0 Kepler`, the model in its own colour), ping to the pool, dropped stale shares (shares of jobs the pool cancelled; not rejects), blocks found solo |
+| `net` | as far as the coin has it: block height, the job's id (8 characters) and age (`job 3440026a 8s`), the share difficulty (`share d 1.50G`; yellow when it is 100× below its top of the last 15 min: a session the pool spoiled) and the network's in the same unit (`net d 442T`; PROX: the pool gives no network difficulty; CMFD: the height only), the data set or model (NEB `data slot 0 Kepler`: the model in its own colour, Kepler pink, TESS light blue, so a new model is seen at once), share difficulty, ping to the pool (median of the last shares), dropped stale shares (shares of jobs the pool cancelled; not rejects), blocks found solo. Labels cyan, values white; an old job and dropped stale yellow, a slow pool yellow or red, a found block green |
 | `mode` | first the coin's algorithm (`pearlhash`, NOID `Poseidon2b eff` / `Poseidon2b speed`, PROX `BLAKE2b txid`, Ting `SHA-256`, CMFD `ForgeMatrix V4, FreeForgeMiner x.y.z`, NEB `nebhash v2`; with `--split` per group), then the coin's mode, auto-uv, the core and memory locks |
-| `args` | your options as given: option names cyan, values white. Secrets are masked `***` (`--password`, HiveOS tokens, pool secrets). A long line wraps by words |
-| `!` | important events (warnings, faults, rejects, `clocks:`), up to 5, newest first, each with its own "ago" timer, each in full. They keep a fixed block of lines, so the table does not jump when they come and go |
+| `args` | your options as given: option names cyan, values white. The pool's connection data is shown in full: address, wallet, worker, `--password`, the login in `user:pass@` (since 1.8.19); only tokens and keys are masked `***` (HiveOS tokens, `--token`, keys). A long line wraps by words, nothing is lost |
+| `!` | important events (warnings, faults, rejects, `clocks:`), up to 5, newest first, each with its own "ago" timer, the same text once, each in full (wrapped up to 3 lines). They keep a fixed block of 5 lines while there is any, so the table does not jump when they come and go. Tuning events leave when the card is tuned or checked, the others after 30 minutes |
 | `!!` | live alarms, as long as they hold: `REBOOT NEEDED` (Xid 79), `NO TABLE` (NEB), `GPU LOST`, `LOCK NOT HELD`, a memory lock of the HiveOS profile |
 
 **The columns**
@@ -1753,20 +1826,21 @@ get every line exactly as before.
 | NAME | the card model |
 | COIN | the coin of the card's group (`--split` only) |
 | TH/s, MH/s, GH/s, FW/s, MA/s | hashrate in the coin's unit (green) |
-| TEMP | core temperature: green, yellow or red |
-| FAN | fan speed in %: green, yellow from 60 %, red from 85 % |
+| TEMP | core temperature: green, yellow or red by thresholds |
+| FAN | fan speed in %: below 60 % green, 60–84 % yellow, from 85 % red |
 | W | power |
 | PL | the card's power limit; red when the card runs into it |
 | TH/W, MH/W, … | efficiency **per watt** (cyan) |
-| CORE/LOCK, MEM/LOCK | real clock / lock (the lock grey). NEB with `--table-mclock 810`: `/810` cyan while that memory lock is in use |
+| CORE/LOCK, MEM/LOCK | real clock / lock (the lock grey). NEB with `--table-mclock 810`: `/810` cyan while that memory lock holds (section 33) |
 | OFFSET | the V/F offset and the auto-uv state, see below |
 | FOUND / ACC / REJ / STALE | shares of the card: found / accepted (green) / rejected by the pool (red) / stale (yellow) |
-| BAD | wrong results of the card **while mining**, caught by the miner's check and never sent. Not bad shares: those the pool refused are REJ. Wrong results during an auto-uv step are the guard at work: they show in OFFSET, BAD does not count them. Red when above 0 |
+| BAD | wrong results of the card **while mining**, caught by the CPU check and never sent. Not bad shares: those the pool refused are REJ. Wrong results during an auto-uv step are the guard at work: they show in OFFSET for the time of the step, BAD does not count them. Red when above 0 |
 | STATUS | mining / tuning / checking / `OUT 14m` / DEAD |
 | RIG row | the rig total: hashrate, watts, per watt, shares, the saving of the tuning and its time (`-8.5% in 1m 32s`), how many cards mine |
 
-The legend under the table explains the marks and colours (and `/810 NEB table mem lock` when that lock is in use). A column the
-coin has no data for is hidden. A narrow window hides the less needed columns first; nothing runs past the edge.
+The legend under the table explains the marks and colours, and `/810 NEB table mem lock` while that lock is in use. A column
+the coin has no data for is hidden. A narrow window hides the less needed columns first; nothing runs past the edge. A
+new window size or zoom redraws the whole frame once the size has settled.
 
 **The OFFSET cell**
 
@@ -1774,25 +1848,30 @@ coin has no data for is hidden. A narrow window hides the less needed columns fi
 |---|---|
 | `► +300 ↑ 3/9` orange | tuning: step 3 of 9 at this offset |
 | `+450 ✓ confirm` orange | the found offset is being confirmed |
-| `+375 ✗ failed` orange | a tuning step at this offset failed |
-| `+270 ✗ -2`, `+315 × roll-back` orange | a failed step and the roll-back to 2 steps below it |
-| `+390 ✗ 15 wrong` orange | the check caught 15 wrong results on the current step: none went to the pool |
+| `+375 ✗ failed` orange | a tuning step at this offset failed (Xid, engine crash); shown for a minute |
+| `+270 ✗ -2`, `+315 × roll-back` orange | a failed step and the roll-back to 2 steps below it; the offset shown is the one this run set |
+| `+390 ✗ 15 wrong` orange | the CPU check caught 15 wrong results on the current step: none went to the pool, BAD does not count them |
 | `+315 ✓ -9.6%` green | tuned; the saving per watt against the base on the same load |
 | `+315 ✓ tuned` green | the profile is applied, there is no base for a percentage |
 | `-` yellow | auto-uv is off for this card |
-| `OUT 14m` | the card is left out after repeated faults, for the minutes shown; it comes back by itself (section 30) |
+| `OUT 14m` | the card is left out after repeated faults, for the minutes shown; it comes back by itself (per coin, section 30) |
 
-**Colours of the messages.** **Yellow:** the auto-uv and auto-lock lines and warnings. **Orange:** everything that belongs to the
-tuning of a card, a failed step and its roll-back included: that is the tuning doing its job. **Red** only for what needs your
-hands: rejected shares, BAD while mining, GPU LOST, REBOOT NEEDED, NO TABLE, auto-uv off or paused, a pool that is down.
+**Colours of the messages.** Words take the colour of the event, values (numbers with sign and unit, `GPUn`, ids) are white.
+**Yellow:** the auto-uv and auto-lock lines (steps ok, RESULT, "mining at") and warnings. **Orange:** everything that belongs to the
+tuning or a check of a card: its Xid or engine crash during or right after its step, a FAILED step, the roll-back. That is the
+tuning doing its job. **Red** only for what needs your hands: rejected shares, BAD while mining, GPU LOST, REBOOT NEEDED, NO TABLE,
+auto-uv off or paused, a pool that is down.
 
 ![--split with four coins on four cards: COIN column, a net line per group, tuned offsets green](docs/img/ffg181-screen-split-4coins.png)
 
-![--split NEB + Pearl: the latest events above the table, roll-backs orange](docs/img/ffg181-screen-split-notices.png)
+![--split NEB + Pearl: the block of the latest events above the table, roll-backs orange](docs/img/ffg181-screen-split-notices.png)
 
-**Under HiveOS** open Hive Shell (or SSH) and type `miner`. `miner log`, the web "Miner log" and the watchdog get the log lines,
-not the redrawn screen. GNU screen has 16 colours only: there orange is a dim yellow and the marks ✗ ✓ are × √. The table heals
-by itself if a browser terminal loses part of it, and it is drawn anew when `miner` attaches.
+**Under HiveOS** open Hive Shell (or SSH) and type `miner`. h-run.sh puts the miner window in UTF-8 and turns the screen log of
+that window off: `/run/hive/miner.N` (`miner log`, the web "Miner log", the watchdog) gets the log lines, not the redrawn screen,
+and does not grow. GNU screen has 16 colours only: there orange is a dim yellow (brown-orange in the web Hive Shell) and the
+marks ✗ ✓ are × √. Only the changed lines are redrawn, and every 15 s the whole frame is written again, so a cell the browser
+lost heals by itself; a terminal that cannot keep up gets only the changed lines. When `miner` attaches (a new window size) the
+whole frame is drawn again at once, after 2 s and after 5 s.
 
 ### 32. Tuned offsets into the HiveOS OC profile: `--hive-oc-sync`, new in 1.8.1
 
@@ -1802,71 +1881,202 @@ writes them into this worker's OC profile: then they stay after a reboot and wit
 - **`--hive-oc-sync`**: one **message in the HiveOS panel** (the worker's messages), e.g. `FreeForGem auto-uv (Ting): 4 GPUs
   tuned at 1800 MHz: -44 W (-11.8 %)`. Its details list every card (offset, lock, watts before and after), the total, and the
   lines `Core Clock Offset: …` / `Lock Core Clock: …` (with `--lock-mclock` also `Lock Mem Clock`) ready to paste into the OC form.
-  It is sent again only when the results change, not at every start. Nothing is written.
-- **With a token** (`--hive-oc-sync-token TOKEN`, or `--hive-oc-sync-token-file PATH`, or `$FFG_HIVE_TOKEN`): the same
+  It is sent again only when the results change (at most every 20 minutes), not at every start. Nothing is written.
+- **With a token** (`--hive-oc-sync-token-file PATH`, preferred, or `--hive-oc-sync-token TOKEN`, or `$FFG_HIVE_TOKEN`): the same
   message, and the confirmed **offsets and clock locks** go into the OC profile by themselves: the core lock with `--lock-cclock` /
   `--auto-lock`, the memory lock with `--lock-mclock`. The profile of the flight sheet's algo is used if there is one, else
-  *Default Config*. The rest of the profile (power limit, fans, memory offset, other algos) is not touched. HiveOS then applies the
-  profile on the rig. The message ends with `applied to the OC profile`, `already in the OC profile`, or says why nothing was written.
+  *Default Config*. The rest of the profile (power limit, fans, memory offset, other algos) is not touched, and a card with a
+  fixed clock in *Core Clock* is skipped. HiveOS then applies the profile on the rig (`> Nvidia settings applied`). The message
+  ends with `applied to the OC profile`, `already in the OC profile`, or says why nothing was written (e.g. HiveOS lists another
+  number of NVIDIA cards than the driver sees).
 - **`--split`:** every group writes only its own cards and sends its own message; the values of the other groups stay.
-- **Safety:** a copy of the OC profile is kept before every write. When a card loses its result, your old value goes back into the
-  profile. Values you type into the profile yourself stay yours. A card that is still being checked does not hold up the others.
+- **Safety:** a copy of the OC profile before every write is kept in `hive-oc-backup.json` (the miner's state folder, the last 10).
+  When a card loses its result (paused after faults), your old value goes back into the profile, if ours is still there. Values
+  you type into the profile yourself stay yours.
 - **`--hive-oc-sync-test`:** sends one test message, prints the answer and exits; with a token it also checks that it arrived.
+- **Timing:** a card in its quiet period after a fault does not hold up the others (its last confirmed value is sent); on Turing
+  the send waits for the 5-minute hold (section 30). The 20-minute gap counts only this run's sends, so a new `--uv-reset` run
+  reports at once; with `--split` a group whose values another run overwrote in HiveOS writes them again. The core clock lock is
+  written by a separate merge write, so HiveOS keeps it (before, *Lock Core Clock* could stay at its old value).
 
-**Making the token.** HiveOS web → account settings → *Sessions* / API → a **new API token just for this** (a separate token can
-be revoked alone). Put it into the flight sheet's *Extra config arguments*:
-
-```
---auto-uv --hive-oc-sync --hive-oc-sync-token YOUR_TOKEN
-```
-
-The miner masks the token on its screen and in its log.
-
-**Or keep the token out of the flight sheet:** a token in the flight sheet is seen by everyone with access to the farm, and on the
-rig in `ps` and in the rig's config. If you prefer not to have it there, put it in a file that only root can read:
+**Making the token.** HiveOS web → account settings → *Sessions* / API → a **new API token just for this** (a token gives full
+access to your farm; a separate one can be revoked alone). Keep it in a file on the rig that only root can read:
 
 ```
 nano /root/ffg-hive-token          # paste the token, save
 chmod 600 /root/ffg-hive-token
 ```
 
-and use `--auto-uv --hive-oc-sync --hive-oc-sync-token-file /root/ffg-hive-token` (not in `/hive-config`: the files there are
-readable by every user). A rejected token: an orange line, no more OC writes until the next restart, the messages go on.
+and put into *Extra config arguments*: `--auto-uv --hive-oc-sync --hive-oc-sync-token-file /root/ffg-hive-token`. Not in
+`/hive-config`: the files there are readable by every user. A token written straight into the flight sheet
+(`--hive-oc-sync-token …`) works too, but it is then visible in the process list (`ps`) and in the rig's config; the miner masks it
+in its own log and screen. A rejected token (HTTP 401/403): an orange line, no more OC writes until the next restart, the
+messages go on. No network: tried again in 10 minutes, mining goes on.
 
 ![The message in HiveOS: results per card and the lines for the OC profile](docs/img/ffg181-hiveos-ocsync-message.png)
 
-![The OC profile after --hive-oc-sync: CORE 360 360 345 345, LCORE 1800, LMEM 810](docs/img/ffg181-hiveos-oc-after.png)
+![The OC profile after --hive-oc-sync: CORE 360 360 345 345, LCORE 1800, LMEM 810 in the Ting algo](docs/img/ffg181-hiveos-oc-after.png)
 
 ![The miner screen: CMFD tuned (-18 % for the rig in 14 min) and the line "hive-oc-sync: sent to HiveOS"](docs/img/ffg181-autouv-cmfd-tuned.png)
 
 ### 33. Other changes in 1.8.1 (HiveOS, NEB, pools)
 
-- **The HiveOS miner window stays open.** After an exit with an error the miner starts again in the same window
-  (`freeforgem exited (code N), restarting in 5 s`); the one-shot flags (section 30) are skipped at such a start. `miner stop` /
-  `miner restart` (also the HiveOS watchdog's) work as before. After frequent exits the window waits 10 minutes before the next
-  start; `miner restart` starts it at once.
-- **The HiveOS package name has exactly one dash:** `freeforgem-1.8.16_hiveos.tar.gz` (name-version_hiveos). With a second dash
-  HiveOS takes a wrong miner name and the miner silently does not start. HiveOS caches a package by its file name: a new build under
-  the same name needs a new folder in the URL, or on the rig `/hive/miners/custom/custom-get <URL> -f`.
-- **HiveOS `--split` from a flight sheet of any coin:** the flight sheet's pool and wallet go to the group of the flight sheet's
-  coin. A NOID flight sheet without `--algo` works by itself.
-- **NEB:** engine nebgpu 0.8.4, faster on Turing. `--table-mclock 810` lowers the memory only where NEB does not need it; for a
-  model that needs the full memory clock it stays full, and that is right (at 810 MHz such a model would lose most of its
-  hashrate). Such a model no longer raises a false `NO TABLE` alarm.
-- **A spoiled pool session is replaced** (NEB, NOID, PROX, Ting, Pearl stratum): when the pool drops the share difficulty or
-  answers late with many stale shares, the miner opens a new session: yellow line `pool: reconnecting: <why>`. Your session and
-  the dev fee session are watched each on its own.
+- **The HiveOS miner window stays open.** h-run.sh keeps the miner in a loop in the same window: after an exit with an error it
+  prints `freeforgem exited (code N), restarting in 5 s` (screen, log, `miner log`) and starts it again; the one-shot flags
+  (section 30) are skipped at such a start. `miner stop` / `miner restart` (also the HiveOS watchdog's) end the loop as before.
+  More than 5 exits within 10 minutes, or 12 restarts of the miner by itself within an hour (exit code 4): a 10-minute pause in
+  the window before the next start; `miner restart` starts it at once. The window closes ("[screen is terminating]") only on
+  `miner stop` / `miner restart`.
+- **The HiveOS package name has exactly one dash:** `freeforgem-1.8.19_hiveos.tar.gz` (name-version_hiveos). With a second dash
+  (e.g. `freeforgem-1.8.19-test_hiveos.tar.gz`) HiveOS takes a wrong miner name and the miner silently does not start. HiveOS also
+  caches a package by its file name: a new build under the same name needs a new folder in the URL, or on the rig
+  `/hive/miners/custom/custom-get <URL> -f`.
+- **NEB `--table-mclock 810`:** the memory is lowered only while a card mines on the pure digest-table path. While a new model's
+  table is built, on L=3, and for a model the engine runs without a table (`table off: P(L<=2) ... < NEBGPU_DTABLE_MINP`), the
+  memory runs at its full clock. That is normal and right: on an RTX 3070 such a model at 810 MHz gave 7.9 MA/s at 56 W against
+  37.5 MA/s at 140–150 W at the full clock (−79 % hashrate, −47 % per watt). The table shows `/810` cyan while the lock holds.
+  The false `NO TABLE` alarm for such a model is gone: `NO TABLE` now means a table that went missing without a reason.
+- **A spoiled pool session is replaced** (NEB, NOID, PROX, Ting, Pearl stratum): more than 20 shares a second for 60 s (the pool
+  dropped the share difficulty), or late answers (median above 10 s for 3 minutes) with more than 20 % stale: the miner opens a
+  new session, yellow line `pool: reconnecting: <why>`, at most once per 10 minutes. Your session and the dev fee session are
+  watched each on its own.
 - **`--api-port N` on every coin** (Pearl, NOID, PROX and CMFD too; off by default, Ting serves 4068 as before).
+- **NEB engine nebgpu 0.8.4** (the engine of FFGN 1.0.15): a faster compact candidate path on Turing (CC 7.5) for both data slots;
+  other cards as with 0.8.3.
+- **HiveOS `--split` from a flight sheet of any coin:** the flight sheet's pool and wallet go to the group of the flight sheet's coin
+  (`--algo` in Extra config, else the flight sheet's *Coin*, else the URL). A single NOID flight sheet without `--algo` gets
+  `--algo noid` by itself.
 - **Dev fee unchanged:** 1 % (section 10).
 
+### 34. A planned pause: the card is lent to an LLM (new in 1.8.9)
+
+If something stops the miner on purpose for a few minutes (an LLM takes the card, a test), FFGD would show the rig as «not answering» and, with Telegram, tell you. Say it beforehand:
+
+```
+freeforgem --pause-for 9 --reason "card lent to an LLM" --wait-seen 15
+```
+
+Optional: `--holder llm|user|game|render|other` (who has the card) and `--devices 0,2` (which cards; nothing = all). The miner still stops as a whole; FFGD shows the cards and keeps a history of pauses.
+
+This does not stop or start anything: it writes `ffgd-pause.json` into the miner's state folder (`--uv-dir`, or `$FFGP_STATE_DIR`) and, with `--wait-seen`, waits (at most that many seconds) until FFGD has read it (FFGD asks every ~10 s while the miner still runs). Then stop the miner as you did. FFGD shows «paused: card lent to an LLM, until 14:35» in neutral colour, without an alarm and without Telegram. Up to 120 minutes; two minutes after the end a rig that is still silent is «not answering» as usual, so a forgotten pause cannot hide a real fault. `freeforgem --pause-clear` ends it early. Without a file nothing changes: a stopped miner is «not answering» (Telegram only after 10 minutes, Settings → Telegram).
+
+For a systemd unit: a drop-in with `ExecStop=-/path/freeforgem --pause-for 12 --reason "card lent to an LLM" --wait-seen 15 --uv-dir /path/to/state` runs before the miner receives SIGTERM.
+
+### 35. The link keeper: the rig stays in FFGD while the miner is stopped (new in 1.8.14)
+
+On Linux / HiveOS, when FFG runs as root with the link (`--ffgd <key>` or `--ffgd-listen`), it installs a small systemd service, `ffgd-keeper.service`. When you stop the miner in HiveOS (`miner stop`, or the flight sheet's stop), the service brings up the same FFGD link (the same rig key, the same state folder) about 20 s later, so FFGD shows the rig as «miner stopped (HiveOS)» in grey instead of «not answering». It does not mine and has no access to the cards (`PrivateDevices=yes`). From FFGD you can read the status and the log and update FFG (the update is confirmed at the next start with hashrate, as always); you cannot start the miner from FFGD (you stopped it in HiveOS on purpose), change settings, run commands or a third-party miner. When the miner starts again, the service gives the link back within a second and waits.
+
+What it puts on the rig: `/opt/ffgd/keeper/ffgd-keeper` (a copy of the FFG binary under its own name, so `pgrep -x freeforgem` never counts it, refreshed at every FFG start; it survives a reinstall of the miner by a flight sheet), `/opt/ffgd/keeper/link-args.json` (the link options, root only: it holds the farm key), `/etc/systemd/system/ffgd-keeper.service`, and two lock files in the state folder (`ffgd-miner.lock`, `ffgd-link.lock`). Without root or without systemd nothing is installed (one line in the log says so).
+
+Turn it off: `--no-ffgd-keeper` in Extra config arguments (or `FFG_NO_KEEPER=1` in the environment): the next start removes an installed keeper. Remove it by hand: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-keeper-remove` (stops and disables the service, deletes the unit, `/opt/ffgd/keeper` and `/opt/ffgd` when empty). What stays on the rig: the FFG state folder (`/hive-config/freeforgem`: the rig key `ffgd-link.key`, saved settings, the lock files), which FFG itself uses. Windows has no keeper.
+
+### 36. Third-party and CPU miners from FFGD: what the roles can do, and what FFG checks (new in 1.8.19)
+
+**A member with the Manager role has full control of the rig.** Starting a third-party or CPU miner means running a program, plus its run line or install lines (`sh -c`, a script), as the user FFG runs as. On HiveOS that user is root. Give the Manager role only to people and agents you would give the rig's root password to. Operators and Viewers cannot start programs.
+
+What FFG checks before it runs such a program:
+- **sha256.** A link without a sha256 (none in the request and no `.sha256` beside the release asset) runs only for the farm owner's key. Another member must add `"unverified": "run-unverified-binary"`; FFGD's `--yes` does not do it. Once downloaded, the status shows the computed sha256: give it the next time.
+- **The folder.** It is made safe before every start:
+  - the owner is root;
+  - no setuid or setgid, no write for the group and others;
+  - no link that leads out of the folder;
+  - at most 8 GiB, checked from the archive's listing before it is unpacked.
+  
+  A folder an older FFG prepared that is not safe as it is gets prepared anew from the checked archive. The line `made safe to run as root` or `prepared anew`, and the action log entry `miner-safe`, say what changed.
+- **A version swap** (`/miner/swap`, `/cpu/swap`):
+  - a share the pool accepted keeps the new version;
+  - 3 rejects with no accept bring the previous version back (`only-rejected`);
+  - a hashrate without an accepted share keeps it «unconfirmed by the pool» for 3 more probe times, then the previous version comes back (`no-accepted-share`);
+  - the probe is 30…1800 s (180 by default; the rig's range is in `runner.swap.probe_secs`);
+  - a swap changes the version only: the pool, the wallet and the worker stay the job's (others are refused: `swap-keeps-pool`);
+  - FFG restarting for the cards (code 75: a model loads or unloads) during the probe does not count against the new version: it is probed again once it runs (`miner-swap-reprobe`); any other restart of FFG during the probe brings the previous version back;
+  - the folders of earlier versions go once the new one is kept (`miner-tidy` in the action log); a sent file no job uses goes after an hour; the same archive is never unpacked twice. Only the folders this worker made go (a folder shared with other workers or not FFG's stays).
+  - rc16: installed miners are kept — different miners, not a pile of versions of one: of every miner (its program's name) the two most recently run versions, at most 8 different miners, and while the disk has less than 5 GB free the longest unused go first. The running one, the one it would go back to, the CPU task's and pinned ones are never removed. `GET /ffgd/v1/miner/installed` lists them; `POST /ffgd/v1/miner/installed/remove {"id"}` removes one that does not run (owner or Manager); `POST /ffgd/v1/miner/installed/pin {"id","pin":true|false}` pins one (owner only). A swap to an installed one with its sha256 takes the ready folder, without a download. The owner sets the limits: `POST /ffgd/v1/miner/installed/limits {"keep_families":1..64,"keep_per_family":1..10,"reserve_gb":0..1024}` (absent = 8 / 2 / 5).
+  - rc18: a miner is its program and where it came from (`suprminer-neptune (ocminer/suprminer)`), so two miners with a program of one name stay apart. The tidy removes for room only when that really gives the reserve back; otherwise it removes none and says so (`space_warning` in the list). The first tidy after an update of FFG removes nothing and only writes to the action log what it would remove. The program of a run line is always a file of the package: a path outside it is refused `exe-outside` (only /bin/sh or /bin/bash may run a script of the package). A swap back to an installed miner without a run line takes that miner's own run line.
+  - rc19: the list shows every folder of the third-party base, also those this worker did not install (`unmarked`: installed by hand or by another FFG); the tidy never touches them, the farm owner may remove one that nothing runs from. A shell (/bin/sh, /bin/bash) runs only a script of the package and gets no input from the link.
+- **A script as the program** (Linux): a file with its own `#!` line runs as the miner when the package has no binary, or when the run line names it. Its interpreter must be on the rig (else `interpreter-missing`); it gets the same folder checks and the same confirmation as a binary. The status says `launch.program_kind` (`elf`, `script`).
+- **A member's start on a pool or wallet you do not use here** is not refused (a Manager may run a miner), but said: `pool_differs` / `wallet_differs` in the answer and the status, `miner-pay-differs` in the action log with who asked. Known are FFG's own pool and wallet and those of the third-party runs you started yourself. The CPU task is stricter: a pool or a wallet named there needs the wallet right. It is a hint for mistakes, not a guard (`pay_check: "hint"`): the run line's `-o` / `-u` style values are checked too, but a config file, the environment or the miner's password are not (a wallet in the pool's URL, `stratum+tcp://WALLET@host`, is). `POST /ffgd/v1/miner/back` (the farm owner's only, 1.8.19) undoes it: a member's restart gets the arguments from before it back, a member's start goes back to FFG (`can_go_back`, `before_member` in the status).
+- **The other miners of the same folder.** When other units or workers run FFG from this miner's folder, the status (`runner.shared_folder_workers`) and the update answers (`shared_workers`) name them: an update of one replaces the binary of all.
+- **A stop** ends the whole process group: a frozen CPU miner first gets SIGCONT, and a miner started by a script does not mine on. FFG killed: under the `ffg-standalone` unit systemd ends what it left; under HiveOS `h-run.sh` does. A unit of your own (for example one unit per card) should keep the default `KillMode=control-group`.
+- **A card an agent took** (`/ffgd/v1/rig/card`) belongs to the agent's key. The name is only a label. Only that key or the farm owner gives it back. A hold whose time is over goes back to FFG by itself (`card-expired` in the action log, by the holder); a new take with an earlier end says `shortened: true`. While a card is held or lent, FFG's messages say to whom («held by X», «lent to the LLM»). A request the rig refuses to a member (a revoked certificate, a rig outside its scope, a role short of it) is a line of the action log, `team-refused`, once an hour per key.
+- **The CPU task beside a model on the same CPU** (`while_llm`): `auto` (default) freezes the CPU miner while a request to the model runs and cuts it to the CPUs without the model's engine while the model is only loaded; `pause` stops it while a model is loaded (the dashboard's «no CPU mining while the LLM works»). A freeze without any sign of a live request ends after 30 min (`freeze_capped` in `/cpu/status`, `cpu-freeze-capped` in the action log), then it freezes again only after a quiet spell. The sign of life is the add-on's progress (add-on 0.2.39 or later); without it the limit is not applied — a long session and a hung engine look the same there — and a freeze past 30 min is only said (`freeze_long`, `cpu-freeze-long`). `llm_slowdown_est` in `/cpu/status` says how much generation speed the miner costs, measured from the add-on's figures of real requests (null until there are enough; the owner's limit is 10 %). Measured on a 2× EPYC machine (22.12): `auto` within 3 % of `pause` for the generation, the first token 1–2 s later. `auto:N` (since 1.8.19) freezes like `auto` and runs N threads between requests: the cores of the NUMA nodes without the engine first, then their second hardware threads, then the engine's node. rc16: with a busy signal FFG trusts (the add-on's word, or the engine's own CPU time) `auto` runs every CPU of the task while the model is idle and freezes it during a request; with no such signal, on Windows, past the freeze limit, or when a freeze did not take within 2 s (10 min, `cpu-auto-careful` in the action log) it keeps the CPUs without the engine as before. `/cpu/status` → `llm.auto_rule` says which (`rule`: `all+freeze` | `careful`, `why`, `n` threads). Measured on one machine only (2× EPYC, the model on the cards, 22.12: 192 threads cost the model 1–2 %); the owner's 10 % limit is checked by `llm_slowdown_est`; `auto:N` and `pause` stay the manual choices.
+- **The rig's key on HiveOS** (since 1.8.19). The key FFG uses is protected; a copy readable by every service stays by default, for a reflash. FFG uses the key from `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key` (root, 0600); the first start of 1.8.19 moves it there. The copy `ffgd-link.key` in `/hive-config/freeforgem` stays: it keeps the rig the same rig in FFGD over a reflash of the image, and an older FFG after a roll back reads it. HiveOS mounts that partition so that every local user AND every service user reads every file there (the LLM add-on's `ffgd-llm` too); a chmod there does nothing. If your rig need not survive a reflash with its key: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove` (a reflash or an older FFG then makes a new key, and FFGD says «the rig's key changed»); `--ffgd-key-hive-copy keep` writes the copy again at the next start. `/ffgd/v1/system/status` says it: `rig_key_copy: "readable-by-services"` or `"removed"`. A key file that is there but cannot be read or is no key (an empty or cut file, a read error of the partition) never makes a new key: the link stays off (`link_key: "copy-unreadable"`, `rig-key-unreadable` in the action log), FFG mines on and reads the key again every minute.
+
+### 37. Tenrai and SASEUL: the module coins (new in 1.8.19)
+
+**What they are.** Tenrai (TRAI) and SASEUL (SL) are mined by our engines ffgtr and ffgs. They are signed modules, not part of the
+archive. FFG downloads the module on the first start: from `--module-source` or, by default, our GitHub `modules` release. The
+signature and sha256 are checked, and the module is kept for the next starts.
+
+**Windows.** `start-tenrai.bat` (pool Suprnova `stratum+tls://trai.suprnova.cc:8686`, password `x`) and `start-saseul.bat` (pool
+Kavatar SL Pool `sl.kasplay.online:3333`). Set WALLET in the file: your trai1... address, or your SASEUL address (44 hexadecimal
+characters). An empty WALLET stops the file with a message: nothing is mined into nowhere.
+
+**Linux / HiveOS.** `--algo tenrai --pool stratum+tls://trai.suprnova.cc:8686 --wallet trai1... --password x`, or
+`--algo saseul --pool sl.kasplay.online:3333 --wallet ADDRESS --referrer ADDRESS`.
+
+**The SASEUL dev fee.** 1 % when `--referrer` is your own wallet (the developer's minute is then mined on Kavatar SL Pool
+`sl.kasplay.online:3333`, on your pool when that one cannot be reached); with another wallet or no `--referrer`: 2 % (1 % to the
+developer + 1 % referral), both on your pool. `start-saseul.bat` puts your WALLET into REFERRER when REFERRER is empty. Tenrai: 1 %.
+
+**Their keys from FFGD.** `GET /ffgd/v1/capabilities` names both in `algorithms[]` with the keys they take: pool, wallet, worker,
+password, devices, the clocks and `vdd`; SASEUL also `uv-offset`, `temp-stop` and `referrer`.
+
+**A long first step.** The first start of a module, and of CMFD (its 6.4 GB model), downloads first. An apply from FFGD waits for
+it: its status says `"phase":"preparing"` with `preparing {what, done_mb, total_mb, rate_mbps}`, and the confirmation window starts
+when the download is done. A download that fails or makes no progress for 10 minutes ends the wait (and the usual rollback may
+follow). What was downloaded stays and resumes. A dry run of CMFD on a rig without the model says the size, the folder and the free
+room (`cmfd-model-download`); with no room the apply is refused (`cmfd-model-no-room`).
+
 ## Русский
+
+Полный список параметров (что каждый меняет, значения, умолчания): `PARAMETERS.md` рядом с этим файлом (`docs/PARAMETERS.md` в исходниках).
+
+`--help` и `--version` безопасны у любой нашей программы (`freeforgem`, его копия `ffgd-keeper`, `ffg-hive.sh` / `ffg-hive-return`, `h-run.sh`, `platform-check.sh`, файлы `.bat`, `start.ps1`): они только печатают и выходят с кодом 0 — ничего не запускается, частоты, файлы и блокировки не меняются. Неизвестный ключ — код 2 и подсказка, а не запуск с настройками по умолчанию (с 1.8.19). Второй FFG на той же папке состояния выходит с кодом 6 и ничего не меняет.
+
+### 0. Подключить к FFGD: `--ffgd <ключ>` в экстрааргументах (новое в 1.8.4)
+
+В FFGD: **Риги → Добавить риг…** (или **Настройки → Ключ фермы**) → **Копировать** — одна строка `--ffgd ffgd1…`, одна для всех ваших
+ригов. Добавьте её в аргументы майнера (HiveOS: *Extra config arguments*; Windows `start.bat`: `set "EXTRA=--ffgd ffgd1…"`; Linux: в
+командную строку) и запустите майнер: риг сам появится в FFGD (в той же локальной сети — примерно за минуту). Линк слушает TCP 47881
+(`--ffgd-listen АДРЕС:ПОРТ` меняет); подключиться может только ваш дашборд. Риг сообщает о себе в локальной сети (`--ffgd-no-beacon`
+выключает), другим ригам вашей фермы и, если он доступен снаружи, в публичной BitTorrent DHT зашифрованной записью, которую читают только
+владельцы ключа фермы (`--ffgd-no-dht` выключает). `--ffgd-upnp` просит роутер пробросить порт (по умолчанию выключено). Ключ не пишется
+в лог (только отпечаток ключа владельца) и на диск; повреждённый ключ — одна строка в логе, майнинг идёт.
+
+**С 1.8.4.** *Узел фермы:* риг с ключом фермы держит одно исходящее соединение с узлом-ретранслятором вашей фермы, и FFGD достаёт
+риг через узел, когда прямой маршрут не работает (через узел идут только зашифрованные байты; канал с вашим дашбордом сквозной).
+`--ffgd-relay ХОСТ:ПОРТ` задаёт узел (можно несколько), `--ffgd-no-relay` выключает. *Брандмауэр Windows:* линк использует TCP **и** UDP
+(QUIC) своего порта; `start.bat`, запущенный от администратора, один раз разрешает `freeforgem.exe` по обоим и убирает блокирующие
+правила, которые Windows создаёт, если на вопрос «разрешить доступ?» никто не ответил. **С 1.8.5:** `freeforgem.exe`, запущенный от
+администратора с линком, делает то же сам (правило «FreeForGem FFGD link», TCP+UDP порта линка, только частные сети); без прав
+администратора печатает одну строку с точной командой, а `ffgd-firewall.bat [ПОРТ]` из zip для Windows (сам попросит права
+администратора, порт по умолчанию 47881) ставит правило один раз. Правило действует только в частных сетях: если Windows пометила
+вашу локальную сеть как общедоступную, переключите её на частную (Параметры → Сеть → Свойства). *CPU-майнер:* FFGD может поставить наш
+собственный CPU-майнер отдельным пакетом; с ним и `--cpu-pool ХОСТ:ПОРТ --cpu-wallet АДРЕС` (по желанию `--cpu-coin xmr|zcd`,
+`--cpu-threads N`, также FFGD → Настройки майнера → CPU) FFG запускает его рядом с GPU-майнером и останавливает вместе с собой
+(`GET /cpu` локального API); без пакета ничего не запускается. С 1.8.19 пул видит имя рига как воркер
+(`--cpu-worker ИМЯ`, по умолчанию имя рига; pool.zcd.lol: `АДРЕС.ИМЯ`, HashVault и другие пулы XMRig: пароль и `--rig-id`).
+Нужный FFG пакет, которого нет на риге (CPU-майнер, модули ffgs / ffgtr), берётся из `--module-source` (настройка FFGD
+`module-source`): адрес в ЛВС, папка на риге или `file://` (в том числе съёмный диск), любая ссылка `https://`, несколько через
+запятую по порядку, затем по умолчанию (CPU-майнер — сначала базы из подписанного списка зеркал `ffg-cpu-mirrors.json` в нашем релизе `modules`, затем https://direct.kasplay.online/ffg-cpu/, затем его собственный репозиторий https://github.com/cocicka123/cpu-miner-addon, релиз `ffg-cpu`; при отказе одной берётся следующая;
+модули — из нашего релиза `modules`); подпись и sha256 проверяются при любом источнике.
+
+**Риг только с процессором (без видеокарты), с 1.8.19.** На риге без видеокарты FFG запускает один CPU-майнер: обычная строка
+запуска (`--wallet` и `--pool` Pearl — без них старт майнинга не принимается) плюс `--cpu-pool ХОСТ:ПОРТ --cpu-wallet АДРЕС --cpu-coin
+xmr`; в HiveOS — полётный лист `custom freeforgem` с этими ключами в *Extra config arguments* (HIVEOS.md). На Linux / HiveOS и на
+Windows одинаково: FFG не находит ни карты, ни устройства GPU, один раз пишет `no GPU on this rig: FFG stays as the agent and runs
+the CPU miner`, ставит `ffg-cpu`, если его на риге нет, запускает его и остаётся работать (с `--ffgd` — агентом на связи), а не
+выходит; HiveOS показывает скорость CPU (алгоритм `randomx`) и шары. Карта, добавленная позже, используется после перезапуска.
+Модульные монеты (SASEUL, Tenrai) запускали CPU-майнер без карты и раньше.
+Без карты и без загруженной модели CPU-майнер получает все логические потоки (или ровно `--cpu-threads N`): ядро для GPU-майнера не оставляется. Каждый его поток привязан к своему логическому CPU раскладки (так NUMA размещает датасет на многосокетных ригах), на Linux при не менее 3 свободных 1GB-страницах они используются; строка `[cpu] layout:` называет потоки, привязку, число узлов NUMA и 1GB pages on/off.
 
 ### 1. Что это
 
 FreeForGem — GPU-майнер **Pearl (PRL)** (pearlhash, proof-of-useful-work) для видеокарт NVIDIA с **комиссией разработчика 1%**.
 С 1.6.0 майнит также Common Foundry (CMFD, раздел 13), с 1.7.0 — **NOID** (Parano1d, раздел 15), с 1.7.8 — **Proxima (PROX)** (раздел 21), с 1.8.0 — **NEB** (nebhash v2, раздел 24) и
 **Ting / Daler (DLR)** (раздел 26). С 1.8.0 на одном риге можно майнить и **разные монеты на разных картах** (`--split`,
-раздел 27). Коротко о новом в 1.8.0 — раздел 25.
+раздел 27). Что изменилось с 1.8.0 — раздел 25.
 
 **Название.** С 1.7.0 мульти-монетный майнер (Pearl + CMFD + NOID) называется **FreeForGem** (бинарь `freeforgem`, кастомный
 майнер HiveOS `freeforgem`, репозиторий `pepsykolya/FreeForGem`). **FreeForGemPear** остаётся майнером Pearl под своим именем.
@@ -1880,7 +2090,7 @@ FreeForGem — GPU-майнер **Pearl (PRL)** (pearlhash, proof-of-useful-work
 | RTX 30xx (Ampere, sm_86): 3060 / 3060 Ti / 3070 / 3070 Ti / 3080 / 3090 | **основная цель, оптимизировано: ~70 TH/s на RTX 3070 при ~107 Вт** |
 | RTX 40xx (Ada, sm_89) | своё ядро с 1.5.4 (RTX 4070 Ti: тот же хэшрейт, на ~10 Вт меньше, чем с ядром RTX 30xx) |
 | RTX 50xx (Blackwell, sm_120) | поддержка с 1.5.0, компилированное ядро (без оптимизации); нужен драйвер 570+ |
-| CMP 50HX (TU102) | работает: **на драйвере 610.43.03 около 67 TH/s на карту при локе 1300 и около 77 TH/s при 1500** (166–176 Вт на карту, риг 4× CMP 50HX, 1.7.8). На старых драйверах 550.78 и 595.91.07 только ~2,6 TH/s (int8 тензорные ядра урезаны ~в 17 раз): обновите драйвер |
+| CMP 50HX (TU102) | работает: **на драйвере 610.43.03 около 67 TH/s на карту при локе 1300 и около 77 TH/s при 1500** (166–176 Вт на карту, риг 4× CMP 50HX, замер на 1.7.8). На старых драйверах 550.78 и 595.91.07 только ~2,6 TH/s (int8 тензорные ядра урезаны ~в 17 раз): обновите драйвер |
 | RTX 20xx / GTX 16xx / CMP 30HX–50HX (Turing, sm_75) | поддержка с 1.5.3, собственное ядро: ~49,9 TH/s на RTX 2060 SUPER @1605 МГц; **память лочить на 5001, не 810** |
 | AMD Radeon RX 6000 (RDNA2), Windows | **новое в 1.6.0**, своё ядро OpenCL: 34,4 TH/s на RX 6800 XT (раздел 14) |
 | Старые карты, A100 (sm_80), AMD в Linux / HiveOS | не поддерживаются |
@@ -1889,9 +2099,9 @@ FreeForGem — GPU-майнер **Pearl (PRL)** (pearlhash, proof-of-useful-work
 
 * Видеокарта NVIDIA: RTX 30 / RTX 40 (свои ядра), RTX 20 / GTX 16 / CMP, RTX 50 (с 1.5.0); драйвер NVIDIA **525 или новее** (RTX 50xx: **570+**).
 * Или, **только в Windows**, карта **AMD Radeon RX 6000** (RDNA2) с драйвером AMD Adrenalin (с 1.6.0, раздел 14).
-* HiveOS, Linux x86_64 (glibc 2.31+, Ubuntu 20.04+) или Windows 10/11 x64. CUDA toolkit, Python и WSL не нужны.
+* HiveOS (любой образ), Linux x86_64 (glibc 2.27+, Ubuntu 18.04+; NEB 2.29+, CMFD 2.30+) или Windows 10/11 x64. CUDA toolkit, Python и WSL не нужны. При старте пакет HiveOS проверяет glibc и драйвер NVIDIA и одной строкой пишет, что обновить (`./platform-check.sh` делает то же на любом Linux).
 * Адрес кошелька PRL (`prl1...`) и интернет до stratum-пула Pearl.
-* NEB и Ting (1.8.0): NVIDIA GTX 10 или новее (Ting — ещё и AMD через OpenCL); движки и датасет NEB лежат в пакетах
+* NEB и Ting (с 1.8.0): NVIDIA GTX 10 или новее (Ting — ещё и AMD через OpenCL); движки и датасет NEB лежат в пакетах
   (разделы 24 и 26).
 * Видеопамять: майнеру почти не нужна VRAM.
 
@@ -1899,10 +2109,10 @@ FreeForGem — GPU-майнер **Pearl (PRL)** (pearlhash, proof-of-useful-work
 
 FreeForGem запускается в HiveOS как **Custom miner**: SSH и ручная установка не нужны.
 
-**Ссылка для установки (1.8.0):**
+**Ссылка для установки (этот релиз, 1.8.19):**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
 ```
 
 1. **Кошелёк.** В разделе *Wallets* добавьте кошелёк PRL: монета `PRL`, адрес `prl1...`.
@@ -1917,7 +2127,7 @@ https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.
    |---|---|
    | Miner name | `freeforgem` (подставится сам после вставки ссылки) |
    | Installation URL | ссылка выше |
-   | Hash algorithm | `pearlhash` (или оставить `----`) |
+   | Hash algorithm | `pearlhash` |
    | Wallet and worker template | `%WAL%.%WORKER_NAME%` |
    | Pool URL | `pearl-eu2.luckypool.io:3360` или Kryptex `prl-eu.kryptex.network:7048` (любой пул из раздела 6) |
    | Pass | пусто |
@@ -1926,7 +2136,7 @@ https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.
 4. **Применить.** *Apply changes*, *Create flight sheet*, затем применить лист к ригу.
 
 Лог майнера: `/var/log/miner/freeforgem/freeforgem.log` и консоль майнера в HiveOS.
-На панели видны хэшрейт по картам и общий, температура, вентиляторы, принятые и отклонённые шары; с 1.7.2 — эффективность рига (TH/Вт для Pearl, MH/Вт для NOID) рядом с версией майнера; с 1.7.5 там же — вышедшая новая версия (`1.7.8 0.652 TH/W, need update!!`: майнер проверяет GitHub через ~1 мин после старта и раз в ~12 ч, сам ничего не устанавливает; `--no-update-check` выключает).
+На панели видны хэшрейт по картам и общий, температура, вентиляторы, принятые и отклонённые шары; с 1.7.2 — эффективность рига (TH/Вт для Pearl, MH/Вт для NOID) рядом с версией майнера; с 1.7.5 там же — вышедшая новая версия (`<version> 0.652 TH/W, need update!!`: майнер проверяет GitHub через ~1 мин после старта и раз в ~12 ч, сам ничего не устанавливает; `--no-update-check` выключает).
 Для обновления смените Installation URL на новую версию. То же подробнее: [HIVEOS.md](HIVEOS.md).
 HiveOS кэширует скачанный архив по имени файла: у каждой версии новое имя файла, поэтому всегда вставляйте ссылку нового релиза.
 NEB, Ting и риг с разными монетами на разных картах — разделы 24, 26 и 27, а также [HIVEOS.md](HIVEOS.md).
@@ -1934,8 +2144,8 @@ NEB, Ting и риг с разными монетами на разных кар�
 ### 4. Linux без HiveOS
 
 ```
-tar xzf freeforgem-1.8.16-linux-x86_64.tar.gz
-cd freeforgem-1.8.16
+tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
+cd freeforgem-1.8.19
 ./freeforgem --self-test        # по желанию: сверка GPU-ядра с CPU-эталоном
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet ВАШ_АДРЕС_PRL --worker rig1     # LuckyPool
 ./freeforgem --pool prl-eu.kryptex.network:7048 --wallet ВАШ_АДРЕС_PRL --worker rig1       # Kryptex
@@ -1956,8 +2166,8 @@ cd freeforgem-1.8.16
 
 Нативная сборка: WSL, установка CUDA и Python не нужны. Нужен только драйвер NVIDIA.
 
-1. Скачайте **`freeforgem-1.8.16-windows-x64.zip`** со страницы релиза:
-   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16-windows-x64.zip`
+1. Скачайте **`freeforgem-1.8.19-windows-x64.zip`** со страницы релиза:
+   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19-windows-x64.zip`
    и сверьте SHA-256 (раздел 9).
 2. Распакуйте в папку **без пробелов и русских букв**, например `C:\FreeForGem`.
 3. Выберите файл запуска под свой пул — все готовы к работе, поменять нужно только кошелёк:
@@ -2007,7 +2217,7 @@ rem Фиксируем частоты и лимит мощности через 
 nvidia-smi -lgc 1665
 nvidia-smi -lmc 810
 nvidia-smi -pl 165
-cd /d C:\Mining\freeforgem-1.8.16-windows-x64
+cd /d C:\Mining\freeforgem-1.8.19-windows-x64
 :loop
 powershell -NoProfile -Command "& { .\freeforgem.exe --pool pearl-eu2.luckypool.io:3360 --wallet ВАШ_АДРЕС_PRL --worker rig1 --auto-uv --uv-min 135 --uv-max 360 | Tee-Object -Append -FilePath C:\Mining\ffgp.log }"
 timeout /t 10
@@ -2020,7 +2230,7 @@ goto loop
 `nvidia-smi -rgc` и `nvidia-smi -rmc`. (Штатный `start.bat` делает фиксацию частот и цикл перезапуска за вас через `LOCK_CCLOCK` /
 `LOCK_MCLOCK` и `MOFFSET`; свой `.bat` нужен только ради `-pl` или собственного лога.)
 С 1.5.1 такой файл лежит в Windows-архиве готовым: **`start-nvidia-smi.bat`** (фиксация частот, лимит мощности, диапазон
-андервольта, цикл перезапуска и лог `logsfgp.log` в папке майнера; значения в нём — для RTX 3070, поменяйте под свою карту).
+андервольта, цикл перезапуска и лог `logs\ffgp.log` в папке майнера; значения в нём — для RTX 3070, поменяйте под свою карту).
 
 ### 6. Пулы
 
@@ -2057,7 +2267,7 @@ goto loop
 `merge mining: PRL to prl1..., +nacr1p... on this pool`. Без адреса NACR доля NACR на HimPool остаётся пулу. Порты:
 AlphaPool `eu1.alphapool.tech:5571` (также `us1`, `us2`, `ru1`, `sg1`), HimPool `eu.himpool.com:1480` (также `in`, `ca`).
 
-**Kryptex** (проверено в 1.4.1): `--pool prl-eu.kryptex.network:7048` (также `prl`, `prl-us`, `prl-br`, `prl-sg`, `prl-hk`, `prl-ru`,
+**Kryptex** (замер на 1.4.1): `--pool prl-eu.kryptex.network:7048` (также `prl`, `prl-us`, `prl-br`, `prl-sg`, `prl-hk`, `prl-ru`,
 `prl-ae` `.kryptex.network`; порт 7048 — обычный TCP). Кошелёк — ваш адрес `prl1...`. Kryptex берёт имя воркера из логина, поэтому с 1.4.3
 майнер отправляет туда `prl1....ВОРКЕР` (до 1.4.3 Kryptex показывал любой риг как `worker`).
 **Имя пользователя Kryptex** (с 1.7.4): вместо адреса `prl1...` кошельком может быть имя пользователя вашего аккаунта Kryptex
@@ -2072,7 +2282,7 @@ AlphaPool `eu1.alphapool.tech:5571` (также `us1`, `us2`, `ru1`, `sg1`), Him
 отправка, меньше устаревших шар), если пул согласился на это при входе: с 1.4.4 майнер следует протоколу Pearl stratum gzip (отправляет
 `"type":"v2"` в `mining.authorize`; Kryptex и LuckyPool отвечают `"type":"v2"`, в логе `pool confirmed gzip proofs`). Пулу, который этого
 не подтвердил, доказательства идут несжатыми. `FFGP_PROOF_GZIP=on` / `off` задаёт выбор принудительно.
-**На Kryptex версии 1.4.1–1.4.3** отправляли сжатые доказательства без этого согласования: Kryptex отвечал «принято», но шары
+**На Kryptex версии начиная с 1.4.1 до 1.4.3** отправляли сжатые доказательства без этого согласования: Kryptex отвечал «принято», но шары
 не засчитывал. Обновитесь до 1.4.4 или новее.
 
 ### 7. Разгон (лок ядра, память, V/F offset)
@@ -2110,7 +2320,7 @@ RTX 40 и 50 работают на гораздо более высоком ло
 
 **Карты CMP (CMP 30HX / 40HX / 50HX).** CMP 30HX/40HX майнят Pearl на Turing-ядре (память лочить на 5001, предел auto-uv +150).
 **CMP 50HX и Pearl:** на драйвере 610.43.03 карта даёт около 67 TH/s при локе ядра 1300 и около 77 TH/s при 1500
-(166–176 Вт на карту; риг 4× CMP 50HX, FreeForGem 1.7.8); на старых драйверах 550.78 и 595.91.07 только ~2,6 TH/s
+(166–176 Вт на карту; риг 4× CMP 50HX, замер на 1.7.8); на старых драйверах 550.78 и 595.91.07 только ~2,6 TH/s
 (там int8 тензорные ядра урезаны ~в 17 раз), поэтому сначала обновите драйвер. **Для Common Foundry (CMFD) CMP 50HX подходит:** ~13 FW/s на карту при ~220 Вт (лимит мощности 225 Вт,
 лок ядра 1410 МГц, память без лока; риг 4× CMP 50HX, пул Aria), с `--auto-uv` (подбор под CMFD, +225) — около 13,2 FW/s при
 196–203 Вт (+8–11 % FW/W); см. раздел 13. CMFD нужно ~7 ГБ свободной видеопамяти, на картах с 6 ГБ (CMP 30HX) он не
@@ -2128,16 +2338,16 @@ RTX 40 и 50 работают на гораздо более высоком ло
 
 | Строка | Значение |
 |---|---|
-| `FreeForGem 1.7.2 \| pool ... \| worker ... \| N GPU(s)` | стартовая строка |
+| `FreeForGem 1.8.19 \| pool ... \| worker ... \| N GPU(s)` | стартовая строка |
 | `[pearlgpu] search kernel: ...` | загружено настроенное ядро. `embedded search kernel could not be loaded (причина)` = майнер останавливается с ошибкой (драйвер старше 525 или неподдерживаемая карта) |
 | `new job ... prepared in ...` | готово новое задание пула |
 | `[ 120s] GPU0 ... \| total X TH/s \| hits ... \| user sub S acc A rej R \| fee sub ... acc ... rej ...` | каждые 10 с: хэшрейт по картам и общий; отправленные / принятые / отклонённые шары ваши и комиссии; `[DEVFEE]` пока идёт слот комиссии С 1.5.3 у каждой карты также видны потребление и эффективность, например `GPU0 49.906 (151 W, 0.330 TH/W)`, и итог `\| 151 W, 0.330 TH/W` (если доступен NVML) |
 | `[DISCONNECTED]` | соединение с пулом потеряно; майнер переподключится сам |
 | `devfee: ...` | слоты комиссии (раздел 10) |
 | `!! ...` | предупреждение или ошибка (остановился GPU-воркер, hit не отправлен) |
-| `auto-uv: GPU3 (...) RESULT: offset +285 at 1815 MHz ...` | конец тюнинга / проверки одной карты (1.7.2) |
+| `auto-uv: GPU3 (...) RESULT: offset +285 at 1815 MHz ...` | конец тюнинга / проверки одной карты (с 1.7.2) |
 | `faults: GPU3 (bus 04, RTX 3070) FAILED: Xid 13 ...` | упавшая карта; майнер понижает её offset и перезапускает себя (раздел 17) |
-| жёлтые строки `auto-uv: ...` / `auto-lock: ...`, оранжевые — сбои и откаты | автоподбор (1.8.0, во всех монетах; `--no-color` выключает цвета) |
+| жёлтые строки `auto-uv: ...` / `auto-lock: ...`, оранжевые — сбои и откаты | автоподбор (с 1.8.0, во всех монетах; `--no-color` выключает цвета) |
 | `[LOCK NOT HELD: GPU2]` в строке статистики | лок частоты ядра этой карты не держится под нагрузкой; auto-uv и auto-lock эту карту не трогают (раздел 25) |
 | `[neb] [  60s] GPU0 ...` | `--split` (раздел 27): строка одной группы, имя группы впереди, голубым |
 | `WARNING GPU1 (bus 05): FAULTY: ...` | NEB / Ting: 3 сбоя за 10 мин на безопасном offset — карта отдыхает 10 мин, затем получает новый движок (раздел 29) |
@@ -2147,9 +2357,9 @@ RTX 40 и 50 работают на гораздо более высоком ло
 
 Сравните результат с хешем на странице релиза.
 
-* Linux: `sha256sum freeforgem-1.8.16-linux-x86_64.tar.gz freeforgem-1.8.16_hiveos.tar.gz`
-* Windows: `certutil -hashfile freeforgem-1.8.16-windows-x64.zip SHA256` или
-  `Get-FileHash freeforgem-1.8.16-windows-x64.zip -Algorithm SHA256`
+* Linux: `sha256sum freeforgem-1.8.19-linux-x86_64.tar.gz freeforgem-1.8.19_hiveos.tar.gz`
+* Windows: `certutil -hashfile freeforgem-1.8.19-windows-x64.zip SHA256` или
+  `Get-FileHash freeforgem-1.8.19-windows-x64.zip -Algorithm SHA256`
 
 ### 10. Комиссия — 1%
 
@@ -2160,12 +2370,14 @@ RTX 40 и 50 работают на гораздо более высоком ло
 (`prl1...+NOCK`); если пул не примет такой логин, майнер вернётся к обычному кошельку PRL. Время комиссии остаётся 1%. Комиссия — условие лицензии: убирать, уменьшать или перенаправлять её нельзя
 (см. [LICENSE](LICENSE), пункт 3). При списке пулов (раздел 22) соединение комиссии следует за вами: на старте слота оно идёт на тот пул, где вы сейчас.
 
-**Все монеты (1.8.0).** Комиссия — 1 % в каждой монете, и у неё всегда своё соединение, внутри вашей сессии она не идёт:
+**Все монеты (с 1.8.0).** Комиссия — 1 % в каждой монете, и у неё всегда своё соединение, внутри вашей сессии она не идёт:
 Pearl и NOID — второй логин на вашем пуле (см. выше); PROX — тоже второй логин на вашем пуле, proximamine только запасной (соло, suprnova, отказ fee-логину; раздел 21); CMFD — внутри движка, 36 с в час на карту
 (раздел 13); NEB — 60 с из каждых 100 минут на вашем списке пулов, а при соло или работе через шлюз — на публичных пулах NEB
 (воркер `ffg`, раздел 24); Ting — 60 с из каждых 100 минут на crypto-connection.net (воркер `ffg`; в соло без этого пула на время
 слота блоки ноды идут разработчику, раздел 26). Если соединение комиссии к слоту не готово, слот повторяется до 3 раз с шагом
 5 минут в том же цикле. С `--split` каждая группа платит 1 % времени своих карт (раздел 27).
+
+**Модульные монеты и CPU-майнер.** Tenrai (ffgtr): 1 %. SASEUL (ffgs): 1 %, если в `--referrer` ваш собственный кошелёк (минута разработчика тогда майнится на Kavatar SL Pool `sl.kasplay.online:3333`, а если он недоступен — на вашем пуле); с чужим кошельком или без `--referrer`: 2 % (1 % разработчику + 1 % реферальная), обе на вашем пуле. CPU-майнер (ffg-cpu): 0 %.
 
 ### 11. Проблемы и решения
 
@@ -2279,8 +2491,10 @@ auto-uv: GPU0 (bus 04, RTX 3070) step +255: ok (...), 94.0 W, 1560 MHz, 58 C
 auto-uv: GPU0 (bus 04, RTX 3070) step +270: FAILED (...)
 auto-uv: GPU0 (bus 04, RTX 3070) offset +225 -> +240, 98.4 W -> 86.5 W, saved
 ```
-   * `auto-uv paused for this GPU for 24 h` — на найденном offset у карты была ошибка; она майнит на вашем offset, подбор
-     повторится через 24 ч (или после `--uv-reset`).
+   * `auto-uv paused for this GPU at these clocks for 6 h` — на найденном offset у карты была ошибка; она майнит на вашем
+     offset, подбор сам повторится через 6 ч (с 1.8.17; раньше — 24 ч) со старта ниже упавшего значения (раньше — Re-tune в
+     FFGD или `--uv-reset`). Пауза, записанная прежней версией, кончается в записанное ею время. Несколько сбоев подряд
+     по-прежнему выключают auto-uv карты на 24 ч.
    * `start offset ... leaves no room below the cap` — ваш offset уже равен `UV_MAX` (или пределу карты по умолчанию, он
      указан в скобках) или выше; поднимите `UV_MAX`, если уверены, что карта держит больше.
    * `no safe offset above ... was found` — карта не держит больше вашего значения; ничего не меняется.
@@ -2354,6 +2568,7 @@ set "UV_MAX="
 | `--uv-reval-hours H` | интервал перепроверки во время майнинга (по умолчанию 6, `0` — не перепроверять) |
 | `--uv-dir DIR` | где лежат `uv.json` и `uv-restore.json` (также `FFGP_STATE_DIR`) |
 | `--auto-uv-dry-run` | только пишет в лог, какие карты были бы изменены (устройство CUDA → устройство NVML, шина); ничего не меняет |
+| `--pearl-kernel auto\|v4\|classic` | Pearl (с 1.8.17): каким ядром майнят карты. `auto` (по умолчанию) — новым, если его тянут все карты и хватает памяти; `classic` — всегда прежними; `v4` — новым, где можно. Переменная окружения `FFG_PEARL_V4=0` по-прежнему действует: при `auto` (или без аргумента) решает она, `v4` и `classic` важнее неё. Результаты auto-uv хранятся отдельно для каждого ядра |
 | `--uv-parallel N\|auto` | сколько карт подбирается одновременно (по умолчанию `auto`; у всех монет с 1.8.1, раздел 30) |
 | `--uv-unpause` | забыть осторожность и паузу auto-uv для рига (то же, что `--uv-parallel-reset`; у всех монет с 1.8.1, раздел 30) |
 
@@ -2363,14 +2578,14 @@ set "UV_MAX="
 ошибка, он не дополняется. Явный `--uv-max` применяется как задан. Пример для 2× RTX 2060 SUPER, 3× RTX 3070 Laptop и CMP 40HX,
 где свой предел нужен только картам Turing: `--auto-uv --uv-max 225,225,-,-,-,150`.
 
-**Списки по картам (1.7.8, все монеты):** каждая опция со значением на карту (`--devices`, `--lock-cclock`, `--lock-mclock`, `--moffset`,
+**Списки по картам (с 1.7.8, все монеты):** каждая опция со значением на карту (`--devices`, `--lock-cclock`, `--lock-mclock`, `--moffset`,
 `--uv-offset`, `--uv-max`, `--uv-min`, `--temp-limit`, `--temp-stop`) принимает запятые, точки с запятой или пробелы, в том числе вперемешку:
 `--lock-cclock 1500,1650`, `1500;1650`, `"1500 1650"`, `1500, 1650 1800` и без кавычек `--lock-cclock 1500 1650 1800` (числа после опции —
 её значения до следующей опции; отрицательные тоже: `--uv-offset -100 50`). Так же в *Extra config* HiveOS и в `.bat`-файлах. Пустое поле
 между запятыми / точками с запятой (или `-`) — значение по умолчанию для этой карты. С 1.8.0 годится список любой длины (короткий
 список отдаёт последнее значение остальным картам, раздел 28); раньше неверное число значений было ошибкой.
 
-**Управление частотами GPU (по желанию, через NVML; нужен root / администратор, работает в Windows — с 1.4.9).** `--lock-cclock N` фиксирует частоту ядра на N МГц (как `nvidia-smi -lgc N,N`), `--lock-mclock N` фиксирует частоту памяти на N МГц (как `-lmc`), `--moffset N` задаёт смещение частоты памяти в МГц, может быть отрицательным (нужен драйвер 555+). Каждая опция принимает одно значение для всех GPU или список через запятую в порядке `--devices` (по одному на карту). Настройки применяются при старте и снимаются при выходе (Ctrl-C / SIGTERM / сбой). **С 1.7.1 прежний лок возвращается, а не снимается:** в HiveOS — лок из профиля разгона (*Lock Core Clock* / *Lock Memory Clock*, читается из `/hive-config/nvidia-oc.conf`; до 1.7.1 тестовый запуск с `--lock-cclock` оставлял риг без лока HiveOS); вне HiveOS NVML не умеет читать лок, поэтому укажите его в `FFG_RESTORE_CCLOCK` / `FFG_RESTORE_MCLOCK` (имена FreeForGemPear `FFGP_RESTORE_*` тоже работают; одно значение или список по картам, 0 = лока не было), иначе частота, как и раньше, сбрасывается по умолчанию. В логе видно, что происходит: `core clock locked to 1500 MHz; lock before: 1470 MHz (HiveOS OC profile), put back on exit`, при выходе `core clock lock 1470 MHz put back`. После сбоя или `kill -9` то же делает следующий запуск. В Windows задайте `LOCK_CCLOCK`, `LOCK_MCLOCK`, `MOFFSET` в `.bat`-файле. Пример: `--lock-cclock 1500 --lock-mclock 810 --moffset -200`. **Подсказка для RTX 30 (1.7.7):** для Pearl на RTX 30 (Ampere) лучшая эффективность на ватт на локе ядра около 1530 МГц (+3,6 % на ватт за -1,9 % скорости против 1560, замер на RTX 3070; 1515 и ниже — плато). Майнер только подсказывает: если RTX 30 работает без лока ядра или выше 1530, в логе при старте одна строка `clocks: hint: ... try --lock-cclock 1530`; сам ничего не ставит. С `--auto-uv` новый лок означает отдельный подбор (профили хранятся по локу ядра). После первой минуты майнинга майнер проверяет фактическую частоту памяти каждой карты с локом под нагрузкой и пишет одно жёлтое предупреждение, если она не равна локу (например `--lock-mclock 405` на RTX 3070: карта считает на 810 МГц, ниже под нагрузкой она не опускается); сам лок майнер не меняет.
+**Управление частотами GPU (по желанию, через NVML; нужен root / администратор, работает в Windows — с 1.4.9).** `--lock-cclock N` фиксирует частоту ядра на N МГц (как `nvidia-smi -lgc N,N`), `--lock-mclock N` фиксирует частоту памяти на N МГц (как `-lmc`), `--moffset N` задаёт смещение частоты памяти в МГц, может быть отрицательным (нужен драйвер 555+). Каждая опция принимает одно значение для всех GPU или список через запятую в порядке `--devices` (по одному на карту). Настройки применяются при старте и снимаются при выходе (Ctrl-C / SIGTERM / сбой). **С 1.7.1 прежний лок возвращается, а не снимается:** в HiveOS — лок из профиля разгона (*Lock Core Clock* / *Lock Memory Clock*, читается из `/hive-config/nvidia-oc.conf`; до 1.7.1 тестовый запуск с `--lock-cclock` оставлял риг без лока HiveOS); вне HiveOS NVML не умеет читать лок, поэтому укажите его в `FFG_RESTORE_CCLOCK` / `FFG_RESTORE_MCLOCK` (имена FreeForGemPear `FFGP_RESTORE_*` тоже работают; одно значение или список по картам, 0 = лока не было), иначе частота, как и раньше, сбрасывается по умолчанию. В логе видно, что происходит: `core clock locked to 1500 MHz; lock before: 1470 MHz (HiveOS OC profile), put back on exit`, при выходе `core clock lock 1470 MHz put back`. После сбоя или `kill -9` то же делает следующий запуск. В Windows задайте `LOCK_CCLOCK`, `LOCK_MCLOCK`, `MOFFSET` в `.bat`-файле. Пример: `--lock-cclock 1500 --lock-mclock 810 --moffset -200`. **Подсказка для RTX 30 (с 1.7.7):** для Pearl на RTX 30 (Ampere) лучшая эффективность на ватт на локе ядра около 1530 МГц (+3,6 % на ватт за -1,9 % скорости против 1560, замер на RTX 3070; 1515 и ниже — плато). Майнер только подсказывает: если RTX 30 работает без лока ядра или выше 1530, в логе при старте одна строка `clocks: hint: ... try --lock-cclock 1530`; сам ничего не ставит. С `--auto-uv` новый лок означает отдельный подбор (профили хранятся по локу ядра). После первой минуты майнинга майнер проверяет фактическую частоту памяти каждой карты с локом под нагрузкой и пишет одно жёлтое предупреждение, если она не равна локу (например `--lock-mclock 405` на RTX 3070: карта считает на 810 МГц, ниже под нагрузкой она не опускается); сам лок майнер не меняет.
 
 Файлы по умолчанию лежат рядом с программой (Windows — в папке майнера), в HiveOS — `/hive-config/freeforgem`
 (переживает обновления майнера и перезагрузки). **Сброс:** `freeforgem --uv-reset` (или удалить `uv.json`).
@@ -2475,7 +2690,7 @@ HiveOS показывает FW/s по каждой карте; первый за
 **`--auto-uv` для CMFD (NVIDIA).** С `--auto-uv` (HiveOS — *Extra config arguments*; Windows — `AUTO_UV=1` в
 `start-cmfd.bat`, запуск от администратора) майнер подбирает андервольт **именно под CMFD**, отдельно от результата Pearl.
 После подготовки модели и до старта движка каждая карта подбирается на настоящей модели CMFD: смещение ядра растёт
-от `--uv-min` (по умолчанию с 1.8.1 — рядом с ожидаемым результатом; раньше — шаг над 0) до `--uv-max` (по умолчанию с 1.8.1 — диапазон
+от `--uv-min` (по умолчанию с 1.8.1 — около +90, Turing +60; раньше — шаг над 0) до `--uv-max` (по умолчанию с 1.8.1 — диапазон
 драйвера, своего предела у майнера нет; раздел 12), каждый шаг проверяется **побитно** против стока вместе с официальным тест-вектором Common Foundry
 1.0.16, итог берётся с запасом (`--uv-keep-last` оставляет последний удачный шаг) и подтверждается более длинной
 проверкой. Результат сохраняется в `uv.json` (раздел `cmfd`, по UUID карты, с драйвером и версией движка), следующие
@@ -2641,8 +2856,8 @@ RTX 3070, память 810 МГц, лимит мощности 135 Вт, по 60
 | speed 1650 | 369.5 | 881 | 0.419 |
 | speed 1750 | 393.0 | 1014 | 0.388 |
 
-¹ 1.7.2 финал (27.10.2026); остальные строки: eff — 1.7.2-beta2 (26.10), speed — 1.7.2-beta4 (27.10), тот же риг и настройки.
-Подбор 1.7.2 доходит до +150..+240 на eff 1300 (раньше +120..+150).
+¹ замер на 1.7.2 финал (27.10.2026); остальные строки eff — замер на 1.7.2-beta2 (26.10), speed — замер на 1.7.2-beta4 (27.10), тот же риг и настройки.
+С 1.7.2 подбор доходит до +150..+240 на eff 1300 (раньше +120..+150).
 
 Рекомендуется **eff 1300** — лучшие MH/Вт (0,491). eff 1400 даёт лишь +8 % MH/s за +16 % мощности. **speed 1500** — выбор
 ради хешрейта: +31 % MH/s к eff 1300 за +36 % мощности (0,473 MH/Вт, примерно на 4 % менее эффективно).
@@ -2687,7 +2902,7 @@ RTX 3070, память 810 МГц, лимит мощности 135 Вт, по 60
 **Лог (NOID)**
 
 ```
-FreeForGem 1.7.2 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
+FreeForGem 1.8.19 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
 [noid-pool:user] subscribed: parano1d-stratum-v1, nonce_bits 64, session namespace 24e67d0000000200
 new job 46f6...0000 [user] height 239348 (share target 0000003fffffffff.., expires in 262s)
 [  60s] GPU0 34.700 (73 W, 0.474 MH/W) | total 34.700 MH/s, 73 W, 0.474 MH/W | hits 412 (bad 0, stale 0) | user sub 3 acc 3 rej 0 (stale 0, skipped 0) | fee sub 0 acc 0 rej 0
@@ -2740,7 +2955,7 @@ auto-uv (noid): GPU0: wrong GPU results at offset +280 (CPU check of a hit / wat
 
 **Зачем.** Край андервольта зависит от частоты ядра: offset, проверенный на 1410 МГц, небезопасен на 1805 МГц. На риге 8x RTX 3070
 (HiveOS) другой майнер оставил лок 1400 МГц, auto-uv нашёл там offset'ы +450 и выше, а после возврата лока HiveOS 1805 МГц эти offset'ы были
-«применены без стартовой проверки»: illegal memory access, Xid 13/43, цикл перезапусков. В 1.7.2:
+«применены без стартовой проверки»: illegal memory access, Xid 13/43, цикл перезапусков. С 1.7.2:
 
 **Профиль на каждый лок.** auto-uv хранит отдельный результат для каждой карты, монеты / режима NOID и лока ядра (`uv.json`,
 секции `profiles`, `noid`, `cmfd_profiles`; лок памяти входит в ключ, если его ставит майнер, например `1805/mem810`):
@@ -2761,7 +2976,7 @@ auto-uv (noid): GPU0: wrong GPU results at offset +280 (CPU check of a hit / wat
 
 **Майнинг во время тюнинга.** До 1.7.2 ни одна карта не майнила, пока не дотюнятся все (~25 мин на риге из 8 карт). Теперь майнинг
 стартует сразу; проверки и тюнинг каждой карты идут в фоне, пока карты майнят. С 1.8.1 это относится и к проверяемой карте, на всех монетах, с
-несколько пониженным хешрейтом (раздел 30); в 1.7.2–1.8.0 на паузе была только она. Очередь
+несколько пониженным хешрейтом (раздел 30); начиная с 1.7.2 до 1.8.0 на паузе была только она. Очередь
 проверок по RAM («waits its turn for a check») не останавливает майнинг ждущей карты.
 
 **Ваш offset.** На HiveOS при выходе возвращается значение *Core Clock* профиля разгона этой карты (`/hive-config/nvidia-oc.conf`),
@@ -2770,7 +2985,7 @@ auto-uv (noid): GPU0: wrong GPU results at offset +280 (CPU check of a hit / wat
 там за краем); вслепую он никогда не оставляется. Если не проходит сам стартовый offset тюнинга, ищется меньший,
 и он сохраняется как профиль. `WARNING`: одно значение `--lock-cclock` на все карты заменяет поканальные локи HiveOS.
 
-**С чего начинается тюнинг (1.7.2).** На RTX 3070 / 3070 Ti / 3060 Ti (и RTX 3080/3090 для NOID) поиск начинается рядом с ожидаемым
+**С чего начинается тюнинг (с 1.7.2).** На RTX 3070 / 3070 Ti / 3060 Ti (и RTX 3080/3090 для NOID) поиск начинается рядом с ожидаемым
 краем для лока ядра (`--lock-cclock`, иначе лок профиля HiveOS), поэтому шагов меньше; подъём останавливается на первом провале или
 когда шаг больше не снижает мощность. `--uv-min N` задаёт старт вручную.
 
@@ -2818,7 +3033,7 @@ auto-uv (noid): GPU0: wrong GPU results at offset +280 (CPU check of a hit / wat
 каждые 10 с заканчивается `[PAUSED: PC in use]` или `[LIGHT 30 %: PC in use]`. Комиссия считается только по времени майнинга (пауза
 останавливает её часы). Майнер должен работать в сеансе пользователя: start.bat или задача планировщика «при входе» этого
 пользователя — не служба и не задача «выполнять для всех пользователей» (там майнер не запустится в этом режиме). С 1.7.6 режим
-работает с Pearl, NOID и CMFD (в 1.7.5 — только Pearl). NOID: `pause` и `light:PCT`, как у Pearl. CMFD: движок — внешняя программа без
+работает с Pearl, NOID и CMFD (до 1.7.5 — только Pearl). NOID: `pause` и `light:PCT`, как у Pearl. CMFD: движок — внешняя программа без
 лёгкой нагрузки, поэтому `light` тоже ставит на паузу: пока ПК занят, движки останавливаются (модель загружается заново при запуске), ваши
 частоты и offset возвращаются на карты, подобранные offset возвращаются вместе с движками; комиссия считается по собственному времени майнинга движка.
 В Linux / HiveOS `--idle` игнорируется.
@@ -2890,7 +3105,7 @@ Secure Boot должен быть выключен; сборка — сторо�
 | Поле | proximamine | InnovLab | соло (своя нода) |
 |---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | то же | то же |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | то же | то же |
 | Hash algorithm | оставить `----` (в списке HiveOS нет `proxima`) | так же | так же |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (WAL = holder id) | `%WORKER_NAME%` |
 | Pool URL | `stratum+ssl://pool.proximamine.com:3334` | `innov+tls://eu3.innovlab.cc:19701` (или `global.`, `us3.`, `hk.innovlab.cc:19701`) | `http://IP_НОДЫ:ПОРТ` (`mine.seeker.listen` ноды) |
@@ -2907,7 +3122,7 @@ Secure Boot должен быть выключен; сборка — сторо�
 
 | GPU | `--lock-cclock` | замер (память на минимальной частоте, на каждой точке 0 неверных хешей) |
 |---|---|---|
-| RTX 3070 | `1500` | 2,66 GH/s, 87 Вт, 0,031 GH/W (финальная сборка 1.7.8, прогон auto-lock с `--uv-offset 120`). Выше лок — хуже эффективность: 1700 3,03 GH/s, 111 Вт, 0,027 GH/W; 1900 3,37 GH/s, 160 Вт, 0,021 GH/W |
+| RTX 3070 | `1500` | 2,66 GH/s, 87 Вт, 0,031 GH/W (замер на 1.7.8 финал, прогон auto-lock с `--uv-offset 120`). Выше лок — хуже эффективность: 1700 3,03 GH/s, 111 Вт, 0,027 GH/W; 1900 3,37 GH/s, 160 Вт, 0,021 GH/W |
 | RTX 3070 Laptop | `1500` | +270: 2,23 GH/s, 53 Вт, 0,042 GH/W (1650 +270 0,040, 1800 +270 0,033 GH/W); ватты — то, что отдаёт драйвер ноутбука (только GPU) |
 | RTX 3080 Ti | `1500` | +210: 4,40 GH/s, 147 Вт, 0,030 GH/W (на 1500 оффсет мощность не снижает: напряжение уже на минимуме). Для скорости `1800`, +270: 5,28 GH/s, 201 Вт, 0,026 GH/W |
 | RTX 4070 Ti | `2450` | +270: 5,47 GH/s, 142 Вт, 0,0385 GH/W: хешрейт на 37 % выше, чем на 1800 (4,00 GH/s, 102 Вт, 0,039 GH/W), при почти той же эффективности. На Ada эффективность почти не зависит от лока (1500 +270 0,038, 1650 0,037, 2200 0,037 GH/W) |
@@ -3135,7 +3350,7 @@ failback шар не отправляет; основной, который по
 - **Конфиденциальность.** Без goal profit майнер соединяется только с вашим пулом (и, если нет `--no-update-check`, раз в 12 ч с
   github.com для проверки новой версии). С goal profit он дополнительно делает **простые HTTPS GET-запросы** к тикерам выше и к API сети
   (LuckyPool `api/stats` для Pearl, InnovLab `proxima/v1/stats` для PROX): при старте и раз в `--auto-lock-reprice-hours`. Запрос
-  содержит только URL публичного тикера, `Host` и `User-Agent: FreeForGem/1.7.8` — ни кошелька, ни воркера, ни пула, ни хешрейта, ничего
+  содержит только URL публичного тикера, `Host` и `User-Agent: FreeForGem/1.8.19` — ни кошелька, ни воркера, ни пула, ни хешрейта, ничего
   вашего, без cookies; ничего не отправляется методом POST. IP-адрес, конечно, видит любой сервер. `--coin-price X` отключает запросы к
   тикерам; API сети PROX (и Pearl на пуле без высоты) запрашивается всё равно.
 - В `autolock.json` кроме точек сохраняются цель и в разделе `money` — последняя цена и данные сети по монете (время, источник).
@@ -3162,7 +3377,9 @@ NEB (nebhash v2) майнит модуль NEB — это майнер FFGN (Fre
   скорость за последние 15 минут (каждый блок приносит новую модель, поэтому скорость меняется от блока к блоку).
 - **Частота памяти.** NEB упирается в память. Если профиль разгона HiveOS лочит память низко (810 МГц под Pearl), на время
   майнинга NEB она поднимается до максимума карты, а при выходе лок профиля возвращается (`--keep-hive-mem` оставляет лок
-  профиля; `--table-mclock N` — ниже). Запуск Pearl по-прежнему держит свои 810 МГц: политика памяти — свойство монеты, и всё, что запуск залочил, при
+  профиля; `--table-mclock N` — ниже). Так же с явным `--lock-mclock` ниже половины максимума карты (`--lock-mclock 810`,
+  перенесённый из полётного листа Pearl): с 1.8.13 NEB его не применяет, лочит максимум и пишет об этом при старте
+  (`--force-mclock` применяет значение как есть). Запуск Pearl по-прежнему держит свои 810 МГц: политика памяти — свойство монеты, и всё, что запуск залочил, при
   выходе возвращается.
 - **`--table-mclock N`** (например `810`): память лочится на N только пока карта майнит в режиме NEB, которому память почти не
   нужна (RTX 3070: −0,5 % скорости, −10 Вт, +8–10 % MA/W); в остальное время память работает на полной частоте. Список по
@@ -3178,7 +3395,7 @@ NEB (nebhash v2) майнит модуль NEB — это майнер FFGN (Fre
   auto-uv меряет с действующим лимитом.
 - **Свой процесс движка на каждую карту.** Сбой CUDA на одной карте (Xid 31/43) перезапускает за несколько секунд только её,
   остальные майнят дальше. `--single-process` запускает все карты в процессе майнера (как FFGN до 1.0.11). Pearl, NOID, CMFD и
-  PROX в 1.8.0 остаются в одном процессе.
+  PROX остаются в одном процессе.
 - **Каждый nonce перед отправкой** заново проверяется на CPU; `--self-test` проверяет движок (90 проверок).
 - **auto-uv / auto-lock** работают для NEB как в FFGN (подбор во время майнинга). Сохранённые профили NEB из
   FFGN (`/hive-config/ffgn/uv.json` или папка `ffgn*` рядом с этой) подхватываются при первом старте NEB, заново ничего не
@@ -3186,7 +3403,7 @@ NEB (nebhash v2) майнит модуль NEB — это майнер FFGN (Fre
 - **Комиссия** 1 %: один слот 60 с из каждых 100 минут, всегда по своему соединению (никогда вторым логином в вашей сессии):
   на вашем списке пулов, если вы майните на пуле, на публичных пулах NEB — в соло и через шлюз; воркер `ffg`. Если соединение к
   слоту не готово, слот повторяется до 3 раз.
-- Переключения по прибыли между Pearl и NEB в 1.8.0 нет (`--auto-lock-goal profit` для NEB не принимается).
+- Переключения по прибыли между Pearl и NEB пока нет (`--auto-lock-goal profit` для NEB не принимается).
 
 **Полётный лист HiveOS.** Монета `NEB` (если её нет в списке — добавьте как свою), кошелёк `neb1...`, Pool *Configure in miner*,
 Miner *Custom* → *Setup Miner Config*:
@@ -3194,7 +3411,7 @@ Miner *Custom* → *Setup Miner Config*:
 | Поле | Suprnova | ваш шлюз |
 |---|---|---|
 | Miner name | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | то же |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | то же |
 | Hash algorithm | `nebhash` | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (блоки получает `--miner-lock` ноды) |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` (с резервным: `stratum+tcp://neb.suprnova.cc:7804,stratum+tcp://neb.suprnova.cc:7805`) | `neb://IP_ШЛЮЗА:3442` |
@@ -3212,7 +3429,7 @@ Miner *Custom* → *Setup Miner Config*:
 **Строка лога:** `[  60s] GPU0 165.0 (118 W, 1.40 MA/W) | total 165.0 MA/s, 118 W, 1.40 MA/W | found 3 (bad 0) | user sub 3 acc 3 rej 0 (stale 0) | ...`.
 Проверки: `--algo neb --self-test`, `--algo neb --hash-bench 30`, `--algo neb --pool-check --pool ...`.
 
-**Замер** (4-минутный тестовый прогон сборки 1.8.0, RTX 3070, Suprnova, лок ядра 1680 МГц, offset +210, `--table-mclock 810`):
+**Замер** (4-минутный тестовый прогон, замер на 1.8.0, RTX 3070, Suprnova, лок ядра 1680 МГц, offset +210, `--table-mclock 810`):
 около 165 MA/s при 118 Вт, **1,40 MA/W**, принято 27 шар из 27. Скорость NEB меняется с моделью каждого блока, поэтому настройки сравнивайте за часы, а не за минуты.
 
 | Опция NEB | Что делает |
@@ -3404,7 +3621,7 @@ miner*, Miner *Custom* `freeforgem` (та же ссылка Installation URL), *
 | Поле | Значение |
 |---|---|
 | Coin, Wallet | `NEB`, ваш кошелёк `neb1...` |
-| Miner | *Custom* `freeforgem`, ссылка Installation URL версии 1.8.0 |
+| Miner | *Custom* `freeforgem`, ссылка Installation URL этого релиза |
 | Hash algorithm | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` |
@@ -3418,12 +3635,12 @@ miner*, Miner *Custom* `freeforgem` (та же ссылка Installation URL), *
 `--split`); у
 каждой карты — её собственная скорость; если у монет разные единицы, каждая карта отдаётся в своих «штуках в секунду» (NEB —
 попытки/с, Pearl — хеши/с), так что сравнивать эти числа между монетами нельзя; принятые и отклонённые шары — сумма по всем
-группам; в колонке версии — каждая группа со своей эффективностью, например `1.8.1 split: neb 1.40 MA/W + pearl 0.61 TH/W`. В HiveOS
+группам; в колонке версии — каждая группа со своей эффективностью, например `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`. В HiveOS
 виден свой процесс `freeforgem` на каждую группу (а у NEB / Ting — ещё и на каждую карту). Проверено на HiveOS-риге из 4 карт
 (2 NEB + 2 Pearl): когда одна карта NEB зависла на шаге auto-uv, перезапустился только движок этой карты, остальные три майнили
 дальше. По шагам: [HIVEOS.md](HIVEOS.md).
 
-Чего нет в 1.8.0: `--split auto` по семейству карт и переключения по прибыли внутри группы (следующий релиз).
+Чего пока нет: `--split auto` по семейству карт и переключения по прибыли внутри группы (следующий релиз).
 
 ### 28. Списки по картам любой длины, новое в 1.8.0
 
@@ -3481,7 +3698,7 @@ systemd или стартовый скрипт запустили его сно�
 WARNING с картой, её шиной и командой. С FFG_NO_REBOOT=1 или `--single-process` — только запись в лог. Для ригов советуем `10`.
 
 **Свой процесс движка на каждую карту** (NEB, Ting): сбой CUDA на одной карте (Xid 31 / 43, недопустимый доступ к памяти)
-перезапускает за несколько секунд только движок этой карты, остальные майнят дальше. Pearl, NOID и PROX в 1.8.0 остаются одним
+перезапускает за несколько секунд только движок этой карты, остальные майнят дальше. Pearl, NOID и PROX остаются одним
 процессом на все карты; у CMFD движки работают как раньше.
 
 **Pearl: CUDA-контекст на старте.** Сразу после того, как другая программа освободила карту, драйвер может несколько секунд не
@@ -3502,7 +3719,7 @@ NOID, PROX, Ting, CMFD и NEB. Шары идут в пул весь подбор
 все карты подбираются сразу, и каждый шаг по-прежнему проверяется побитно; ошибочный результат — откат. Числа ниже замерены на
 наших ригах (RTX 3070): читайте их как «около».
 
-![auto-uv на PROX: все четыре карты подбираются сразу и майнят](docs/img/ffg181-autouv-prox-tuning.png)
+![auto-uv на PROX: все четыре карты подбираются сразу, каждый шаг проверяется, пока карта майнит](docs/img/ffg181-autouv-prox-tuning.png)
 
 | Монета (RTX 3070) | Подбор с нуля, риг из 4 карт | Что даёт подбор |
 |---|---|---|
@@ -3514,41 +3731,58 @@ NOID, PROX, Ting, CMFD и NEB. Шары идут в пул весь подбор
 | Pearl, 8 карт, лок 1680 | все 8 сразу | 0,660 → 0,677 TH/W при тех же 601 TH/s (−72 Вт, −7,8 % на риг) |
 
 - **Майнинг во время подбора.** До 1.8.1 на каждом шаге подбора карта переставала майнить (Pearl: до ~14 минут без хешрейта,
-  пул терял воркер). Теперь карта майнит всё время; хешрейт немного ниже только пока шаг проверяется, потом снова полный.
-  Прогрев Pearl тоже майнит.
-- **Все карты сразу.** Одновременно подбирается столько карт, сколько позволяет свободная память рига, обычно все. После
-  неприятностей всего рига (карта отвалилась от шины, встали все карты) майнер осторожничает и подбирает по одной карте, и риг это
-  запоминает. `--uv-parallel N` задаёт число вручную; `--uv-parallel-reset` забывает осторожность.
-- **Короткий старт.** Поиск начинается рядом с ожидаемым результатом, а не с 0. `--uv-min N` задаёт старт вручную.
-- **Без встроенного потолка.** Смещение растёт, пока это экономит мощность; предел — диапазон драйвера карты или ваш `--uv-max N`.
-  Старых потолков майнера по типу карты больше нет; сохранённый результат, упёршийся в такой потолок, при следующем старте
-  поднимается дальше.
-- **Сбой — не повод начинать заново.** После непрошедшего шага или падения в майнинге карта продолжает на 2 шага ниже сбойного
-  смещения (но не выше последнего подтверждённого) и сохраняет пройденные шаги. Прогресс сохраняется после каждого шага,
-  остановка посреди подбора ничего не теряет.
-- **Сбои считаются по монете.** Карта, которая падает снова и снова, на время исключается из майнинга; на экране `OUT 14m`
-  (сколько минут осталось), и карта возвращается сама. Карта, исключённая на одной монете, майнит другую. Ваш старт (рестарт
-  майнера, новый полётный лист, перезагрузка после чистой остановки) даёт карте новый шанс.
-- **Защита от бесконечного подбора и перезапусков** (все монеты): повторные сбои на карте выключают её auto-uv на 24 часа (карта
-  майнит на последнем подтверждённом смещении); повторные перезапуски рига во время подбора ставят подбор на паузу до
-  `--uv-unpause` / `--uv-reset-all` или новой версии; недоделанный подбор продолжается при следующем старте. Считаются только
-  настоящие сбои: сбой на краю подбора — нет. Состояния видны на экране, в строке статистики, API и HiveOS:
-  `[AUTO-UV GPU3 OFF 24h]`, `[AUTO-UV PAUSED]`, `[AUTO-UV NOT CALM]`.
-- **Turing (RTX 20xx, GTX 16xx, CMP HX), все монеты:** результат дольше подтверждается на нагрузке майнинга, прежде чем
-  засчитаться, а карта, которая вскоре снова падает, сразу возвращается на своё стабильное смещение, без многократных откатов.
-  Профиль Turing, подобранный старой версией, один раз получает эту долгую проверку.
-- **Pearl, смена только ядра майнера** (тот же драйвер и локи): сохранённый результат проверяется коротко, и карта сразу майнит.
+  пул терял воркер). Теперь карта майнит на каждом шаге; хешрейт немного ниже только пока шаг проверяется (у NOID примерно
+  вдвое: там короткий подбор важнее хешрейта во время него), потом снова полный. Прогрев Pearl тоже майнит.
+- **Все карты сразу.** Подбор берёт столько карт одновременно, сколько позволяет свободная память рига, обычно все, с самого
+  старта. Только после неприятностей всего рига (карта отвалилась от шины, зависшая проверка, встали все карты, неверные
+  результаты майнящей карты) он идёт по 1 карте, и риг запоминает эту осторожность. Собственный сбой карты на краю её подбора —
+  не такая неприятность. `--uv-parallel N` задаёт число вручную; `--uv-parallel-reset` забывает осторожность.
+- **Короткий старт.** Поиск начинается около +90 (Turing: +60), а не с 0, поднимается крупными шагами и уточняет только у края.
+  `--uv-min N` задаёт старт вручную.
+- **Без встроенного потолка.** Смещение растёт, пока каждый шаг снижает мощность; остановка — когда мощность перестала падать
+  или на первой непрошедшей проверке. Предел — диапазон драйвера карты (например, +1000) или ваш `--uv-max N`. Старых потолков
+  майнера по типу карты больше нет; сохранённый результат, упёршийся в такой старый потолок, при следующем старте поднимается дальше.
+- **После сбоя — «сбойный − 2 шага».** Шаг, который не прошёл (Xid, неверный результат, падение движка), — не повод начинать
+  заново: карта продолжает на 2 шага ниже сбойного смещения и сохраняет пройденные шаги. То же после падения в майнинге:
+  следующий старт сразу ставит карту на 2 шага ниже упавшего смещения (но не выше последнего подтверждённого), коротко
+  проверяет и майнит. Прогресс сохраняется после каждого шага, остановка посреди подбора ничего не теряет.
+- **Сбои считаются по монете.** Карта, которая падает снова и снова, на время исключается из майнинга; таблица и строка
+  статистики показывают `OUT 14m` (сколько минут осталось), а не DEAD: карта вернётся сама. Счёт и время исключения свои у каждой
+  монеты (карта, исключённая на NEB, майнит Pearl). Ваш старт (рестарт майнера, новый полётный лист, перезагрузка после чистой
+  остановки) даёт карте новый шанс; перезапуск майнера после сбоя или цикл перезагрузок из-за этой карты — нет.
+- **Защита от бесконечного подбора и перезапусков** (все монеты): 3 сбоя подряд на карте выключают её auto-uv на 24 часа (карта
+  майнит на последнем подтверждённом смещении); 2 перезапуска рига за час во время подбора ставят подбор на паузу до
+  `--uv-unpause` / `--uv-reset-all` или новой версии; бюджет времени на карту и на запуск, недоделанный подбор продолжается при
+  следующем старте с сохранённого шага. Перезапуск на краю подбора самой карты не считается. Состояния видны в таблице, строке
+  статистики, API и HiveOS: `[AUTO-UV GPU3 OFF 24h]`, `[AUTO-UV PAUSED]`, `[AUTO-UV NOT CALM]`.
+- **Pearl, смена только ядра майнера** (тот же драйвер и локи): сохранённый результат проверяется коротко, около 30 с, и карта
+  сразу майнит.
 - **Каждый результат говорит, сколько занял** (`RESULT ... tuning took 1 min 58 s, 6 checks`); строка RIG таблицы показывает
   экономию всего рига и время подбора (`-8.5% in 1m 32s`).
+- **Turing (RTX 20xx, GTX 16xx, CMP 30HX/40HX/50HX), все монеты.** Найденный результат подтверждается не меньше 5 минут на
+  нагрузке майнинга, прежде чем засчитаться (в OFFSET дольше держится `✓ confirm`). Второе падение при майнинге за 30 минут сразу
+  возвращает карту на её стабильное смещение (или на то, с которого начинался подъём), без новых откатов по 2 шага; время
+  прошлого падения помнится между перезапусками. Профиль Turing, подобранный до 1.8.1, один раз удерживается 5 минут на майнинге
+  (в OFFSET `▸ check`): после чистого удержания он помечается (`turing-held.json` в папке состояния) и больше не удерживается;
+  сбой во время удержания — обычные правила монеты.
+- **Защита «24 часа» считает только настоящие сбои:** сбой на старте засчитывается карте, только если он на подтверждённом ею
+  смещении или ниже; выше — это край подбора, auto-uv он не выключает.
+- **Шаг, упавший без Xid** (Windows: движок умирает), перезапускает карту ниже этого шага, а не на смещении драйвера;
+  подтверждение после сбоя сразу идёт на смещение под потолком карты (Ting, NEB), без минут «no verdict».
 
 ![auto-uv на Ting: шаг +360 не прошёл на двух картах; они майнят дальше на 2 шага ниже](docs/img/ffg181-autouv-ting-failed.png)
 
 **Разовые флаги.** `--uv-reset`, `--uv-reset-all`, `--uv-unpause` (то же, что `--uv-parallel-reset`) и `--auto-lock-reset`
-действуют **один раз, при вашем старте**: рестарт майнера или стоп + старт, новый полётный лист, запуск вручную, перезагрузка
-после чистой остановки. Перезапуск после сбоя их пропускает, поэтому падение не сотрёт прогресс. Добавляйте эти флаги на один
-старт и потом убирайте из листа: `--uv-reset`, оставленный в листе, начинает подбор с нуля при каждом вашем рестарте, а
-**`--uv-unpause` никогда не держите в листе**: он снимал бы защиту от перезапусков на каждом старте.
+действуют **один раз на строку аргументов** (с 1.8.17): при первом старте с ними и больше не действуют, пока аргументы те же.
+Перезапуск с теми же аргументами — не новая просьба, кто бы его ни делал: перезапуск после сбоя (самого майнера, start.ps1 или
+HiveOS), рестарт майнера в HiveOS, аддон LLM в FFGD, отдающий карту модели и возвращающий её, обновление FFG, перезагрузка. В логе
+это видно (`--uv-reset SKIPPED at this start: it already acted 3 h ago with this same command line ...`). Подобрать заново:
+**Re-tune** в FFGD (действует один раз и не меняет настроек) или один старт без флага, затем снова с ним; новый полётный лист с
+флагом тоже действует один раз. `--uv-unpause` (`--uv-parallel-reset`) срабатывает ещё раз на каждую новую паузу или осторожность
+«1 GPU at a time», записанную после того, как он сработал (об этом есть строка в логе). `--uv-reset` ещё забывает осторожность рига «1 GPU at a time» и начинает отсчёт времени подбора
+заново. После использования всё равно убирайте эти флаги из листа, а **`--uv-unpause` никогда не держите в листе**.
 
+`FFG_UV_CHILD=1` возвращает старый способ (каждый шаг с остановкой майнинга карты); он нужен только для диагностики.
 CMFD: эффективность — в FW/W.
 
 ### 31. Экран: таблица карт, новое в 1.8.1
@@ -3557,7 +3791,7 @@ CMFD: эффективность — в FW/W.
 которая перерисовывается на месте, вместо бегущего лога. **Сам лог не меняется:** лог-файл, `tee`, `miner log` в HiveOS и
 h-stats.sh получают все строки ровно как раньше.
 
-![FreeForGem 1.8.1 на NEB, 4× RTX 3070, через несколько секунд после старта](docs/img/ffg181-screen-neb.png)
+![замер на 1.8.1: FreeForGem на NEB, 4× RTX 3070, через несколько секунд после старта](docs/img/ffg181-screen-neb.png)
 
 **Режимы**
 
@@ -3576,10 +3810,10 @@ h-stats.sh получают все строки ровно как раньше.
 |---|---|
 | первая | версия (синяя полоса), монета (пурпурная) и её алгоритм; справа `up` — сколько майнер работает |
 | `pool` | пул и воркер (воркер зелёным); с `--split` у каждой группы свои |
-| `net` | что есть у монеты: высота блока, id и возраст задания (`job 3440026a 8s`), сложность шары (`share d 1.50G`; жёлтым, если пул сильно уронил её против обычного) и сложность сети в той же единице (`net d 442T`), набор данных или модель (NEB `data slot 0 Kepler`, модель своим цветом), пинг до пула, отброшенные stale (шары заданий, которые пул отменил; это не отказы), блоки в соло |
+| `net` | что есть у монеты: высота блока, id задания (8 знаков) и его возраст (`job 3440026a 8s`), сложность шары (`share d 1.50G`; жёлтым, если она в 100 раз ниже максимума за последние 15 мин: пул испортил сессию) и сложность сети в той же единице (`net d 442T`; у PROX пул сложность сети не сообщает, у CMFD — только высота), набор данных или модель (NEB `data slot 0 Kepler`: модель своим цветом, Kepler розовый, TESS голубой, поэтому смену модели видно сразу), сложность шары, пинг до пула (медиана по последним шарам), отброшенные stale (шары заданий, которые пул отменил; это не отказы), блоки в соло. Подписи бирюзовым, значения белым; старое задание и отброшенные stale жёлтым, медленный пул жёлтым или красным, найденный блок зелёным |
 | `mode` | сначала алгоритм монеты (`pearlhash`, NOID `Poseidon2b eff` / `Poseidon2b speed`, PROX `BLAKE2b txid`, Ting `SHA-256`, CMFD `ForgeMatrix V4, FreeForgeMiner x.y.z`, NEB `nebhash v2`; с `--split` по группам), потом режим монеты, auto-uv, локи ядра и памяти |
-| `args` | ваши параметры как заданы: имена опций бирюзовым, значения белым. Секреты скрыты `***` (`--password`, токены HiveOS, секреты пулов). Длинная строка переносится по словам |
-| `!` | важные события (предупреждения, сбои, отказы, `clocks:`), до 5, новые сверху, у каждого свой таймер «ago», каждое целиком. Они занимают постоянный блок строк, поэтому таблица не прыгает |
+| `args` | ваши параметры как заданы: имена опций бирюзовым, значения белым. Данные подключения к пулу видны полностью: адрес, кошелёк, воркер, `--password`, логин в `user:pass@` (с 1.8.19); скрыты `***` только токены и ключи (токены HiveOS, `--token`, ключи). Длинная строка переносится по словам, ничего не теряется |
+| `!` | важные события (предупреждения, сбои, отказы, `clocks:`), до 5, новые сверху, у каждого свой таймер «ago», одинаковый текст — один раз, каждое целиком (перенос до 3 строк). Пока есть хоть одно, они занимают постоянный блок из 5 строк, поэтому таблица не прыгает, когда они приходят и уходят. События подбора уходят, когда карта подобрана или проверена, остальные — через 30 минут |
 | `!!` | живые тревоги, пока они актуальны: `REBOOT NEEDED` (Xid 79), `NO TABLE` (NEB), `GPU LOST`, `LOCK NOT HELD`, лок памяти из профиля HiveOS |
 
 **Колонки**
@@ -3591,20 +3825,21 @@ h-stats.sh получают все строки ровно как раньше.
 | NAME | модель карты |
 | COIN | монета группы карты (только `--split`) |
 | TH/s, MH/s, GH/s, FW/s, MA/s | хешрейт в единицах монеты (зелёным) |
-| TEMP | температура ядра: зелёный, жёлтый или красный |
-| FAN | обороты вентилятора в %: зелёный, с 60 % жёлтый, с 85 % красный |
+| TEMP | температура ядра: зелёный, жёлтый или красный по порогам |
+| FAN | обороты вентилятора в %: до 60 % зелёный, 60–84 % жёлтый, от 85 % красный |
 | W | мощность |
 | PL | лимит мощности карты; красный, если карта в него упирается |
 | TH/W, MH/W, … | эффективность **на ватт** (бирюзовым) |
-| CORE/LOCK, MEM/LOCK | фактическая частота / лок (лок серым). NEB с `--table-mclock 810`: `/810` бирюзовым, пока этот лок памяти действует |
+| CORE/LOCK, MEM/LOCK | фактическая частота / лок (лок серым). NEB с `--table-mclock 810`: `/810` бирюзовым, пока этот лок памяти действует (раздел 33) |
 | OFFSET | смещение V/F и состояние auto-uv, см. ниже |
 | FOUND / ACC / REJ / STALE | шары карты: найдено / принято (зелёным) / отклонено пулом (красным) / устаревшие (жёлтым) |
-| BAD | неверные результаты карты **при майнинге**, пойманные проверкой майнера и в пул не отправленные. Это не плохие шары: отклонённые пулом — в REJ. Неверные результаты на шаге auto-uv — работа защиты: их показывает OFFSET, в BAD они не идут. Красный, если больше 0 |
+| BAD | неверные результаты карты **при майнинге**, пойманные CPU-проверкой и в пул не отправленные. Это не плохие шары: отклонённые пулом — в REJ. Неверные результаты на шаге auto-uv — работа защиты: их показывает OFFSET на время шага, в BAD они не идут. Красный, если больше 0 |
 | STATUS | mining / tuning / checking / `OUT 14m` / DEAD |
 | строка RIG | итог рига: хешрейт, ватты, на ватт, шары, экономия подбора и его время (`-8.5% in 1m 32s`), сколько карт майнит |
 
-Легенда под таблицей объясняет значки и цвета (и `/810 NEB table mem lock`, когда этот лок действует). Колонка, для которой у
-монеты нет данных, скрывается. В узком окне сначала скрываются менее нужные колонки; за край ничего не выходит.
+Легенда под таблицей объясняет значки и цвета, а пока действует табличный лок памяти NEB — ещё и `/810 NEB table mem lock`.
+Колонка, для которой у монеты нет данных, скрывается. В узком окне сначала скрываются менее нужные колонки; за край ничего не
+выходит. Новый размер окна или зум — весь кадр заново, когда размер устоялся.
 
 **Ячейка OFFSET**
 
@@ -3612,25 +3847,30 @@ h-stats.sh получают все строки ровно как раньше.
 |---|---|
 | `► +300 ↑ 3/9` оранжевый | идёт подбор: шаг 3 из 9 на этом смещении |
 | `+450 ✓ confirm` оранжевый | найденное смещение подтверждается |
-| `+375 ✗ failed` оранжевый | шаг подбора на этом смещении не прошёл |
-| `+270 ✗ -2`, `+315 × roll-back` оранжевый | сбой шага и откат на 2 шага ниже |
-| `+390 ✗ 15 wrong` оранжевый | проверка поймала 15 неверных результатов на идущем шаге: в пул ничего не ушло |
+| `+375 ✗ failed` оранжевый | шаг подбора на этом смещении не прошёл (Xid, падение движка); держится минуту |
+| `+270 ✗ -2`, `+315 × roll-back` оранжевый | сбой шага и откат на 2 шага ниже; показано смещение, которое поставил этот запуск |
+| `+390 ✗ 15 wrong` оранжевый | CPU-проверка поймала 15 неверных результатов на идущем шаге: в пул ничего не ушло, в BAD они не идут |
 | `+315 ✓ -9.6%` зелёный | подобрано; экономия на ватт против базы на той же нагрузке |
 | `+315 ✓ tuned` зелёный | профиль применён, базы для процента нет |
 | `-` жёлтый | auto-uv для этой карты выключен |
-| `OUT 14m` | карта исключена после повторных сбоев на показанное число минут; вернётся сама (раздел 30) |
+| `OUT 14m` | карта исключена после повторных сбоев на показанное число минут; вернётся сама (по монете, раздел 30) |
 
-**Цвета сообщений.** **Жёлтым:** строки auto-uv и auto-lock и предупреждения. **Оранжевым:** всё, что относится к подбору карты,
-включая непрошедший шаг и откат: это подбор делает свою работу. **Красным** — только то, что требует ваших рук: отклонённые шары,
-BAD при майнинге, GPU LOST, REBOOT NEEDED, NO TABLE, auto-uv выключен или на паузе, пул недоступен.
+**Цвета сообщений.** Слова — цветом события, значения (числа со знаком и единицей, `GPUn`, идентификаторы) — белым.
+**Жёлтым:** строки auto-uv и auto-lock (шаги ok, RESULT, «mining at») и предупреждения. **Оранжевым:** всё, что относится к
+подбору или проверке карты: её Xid или падение движка во время шага или сразу после него, FAILED шага, откат. Это подбор делает
+свою работу. **Красным** — только то, что требует ваших рук: отклонённые шары, BAD при майнинге, GPU LOST, REBOOT NEEDED,
+NO TABLE, auto-uv выключен или на паузе, пул недоступен.
 
 ![--split, четыре монеты на четырёх картах: колонка COIN, строка net на группу, подобранные смещения зелёным](docs/img/ffg181-screen-split-4coins.png)
 
-![--split NEB + Pearl: последние события над таблицей, откаты оранжевым](docs/img/ffg181-screen-split-notices.png)
+![--split NEB + Pearl: блок последних событий над таблицей, откаты оранжевым](docs/img/ffg181-screen-split-notices.png)
 
-**В HiveOS** откройте Hive Shell (или SSH) и наберите `miner`. `miner log`, «Miner log» в веб-интерфейсе и watchdog получают
-строки лога, а не перерисовку экрана. В GNU screen только 16 цветов: оранжевый там — тусклый жёлтый, а значки ✗ ✓ — × √. Если
-браузерный терминал потерял часть таблицы, она восстанавливается сама, а при подключении `miner` рисуется заново.
+**В HiveOS** откройте Hive Shell (или SSH) и наберите `miner`. h-run.sh переводит окно майнера в UTF-8 и выключает журнал screen
+для этого окна: в `/run/hive/miner.N` (`miner log`, «Miner log» в веб-интерфейсе, watchdog) идут строки лога, а не перерисовка
+экрана, и он не растёт. В GNU screen только 16 цветов: оранжевый там — тусклый жёлтый (коричнево-оранжевый в веб-Hive Shell), а
+значки ✗ ✓ — × √. Перерисовываются только изменившиеся строки, а раз в 15 с весь кадр пишется заново, поэтому потерянная браузером
+ячейка лечится сама; медленный терминал получает только изменившиеся строки. Когда подключается `miner` (новый размер окна),
+весь кадр рисуется заново сразу, через 2 с и через 5 с.
 
 ### 32. Подобранные смещения в профиль разгона HiveOS: `--hive-oc-sync`, новое в 1.8.1
 
@@ -3640,73 +3880,177 @@ BAD при майнинге, GPU LOST, REBOOT NEEDED, NO TABLE, auto-uv выкл
 - **`--hive-oc-sync`**: одно **сообщение в панели HiveOS** (сообщения воркера), например `FreeForGem auto-uv (Ting): 4 GPUs
   tuned at 1800 MHz: -44 W (-11.8 %)`. В подробностях — каждая карта (смещение, лок, ватты до и после), итог и строки
   `Core Clock Offset: …` / `Lock Core Clock: …` (с `--lock-mclock` ещё `Lock Mem Clock`), готовые для вставки в форму разгона.
-  Повторно шлётся, только когда результаты изменились, а не на каждом старте. Ничего не записывается.
-- **С токеном** (`--hive-oc-sync-token ТОКЕН`, или `--hive-oc-sync-token-file ПУТЬ`, или `$FFG_HIVE_TOKEN`): то же
+  Повторно шлётся, только когда результаты изменились (не чаще раза в 20 минут), а не на каждом старте. Ничего не записывается.
+- **С токеном** (`--hive-oc-sync-token-file ПУТЬ` — лучше всего, или `--hive-oc-sync-token ТОКЕН`, или `$FFG_HIVE_TOKEN`): то же
   сообщение, а подтверждённые **смещения и локи частот** сами записываются в профиль разгона: лок ядра — при `--lock-cclock` /
   `--auto-lock`, лок памяти — при `--lock-mclock`. Берётся профиль алгоритма полётного листа, если он есть, иначе *Default Config*.
-  Остальное в профиле (лимит мощности, вентиляторы, смещение памяти, другие алгоритмы) не трогается. Затем HiveOS применяет
-  профиль на риге. Сообщение заканчивается словами `applied to the OC profile`, `already in the OC profile` или объясняет, почему
-  ничего не записано.
+  Остальное в профиле (лимит мощности, вентиляторы, смещение памяти, другие алгоритмы) не трогается, карта с фиксированной
+  частотой в *Core Clock* пропускается. Затем HiveOS применяет профиль на риге (`> Nvidia settings applied`). Сообщение
+  заканчивается словами `applied to the OC profile`, `already in the OC profile` или объясняет, почему ничего не записано
+  (например, HiveOS видит другое число карт NVIDIA, чем драйвер).
 - **`--split`:** каждая группа пишет только свои карты и шлёт своё сообщение; значения других групп остаются.
-- **Безопасность:** перед каждой записью сохраняется копия профиля. Если карта теряет результат, в профиль возвращается ваше
-  прежнее значение. Значения, которые вы вписали в профиль сами, остаются вашими. Карта, которая ещё проверяется, не задерживает
-  остальные.
+- **Безопасность:** копия профиля разгона перед каждой записью хранится в `hive-oc-backup.json` (папка состояния майнера,
+  последние 10). Если карта теряет результат (пауза после сбоев), в профиль возвращается ваше прежнее значение, если там ещё
+  наше. Значения, которые вы вписали в профиль сами, остаются вашими.
 - **`--hive-oc-sync-test`:** шлёт одно тестовое сообщение, печатает ответ и выходит; с токеном ещё проверяет, что оно дошло.
+- **Когда шлётся:** карта в «тихом периоде» после сбоя не задерживает остальные (для неё уходит её последнее подтверждённое
+  значение); на Turing отправка ждёт 5-минутное удержание (раздел 30). Интервал 20 минут считается только по отправкам этого
+  запуска, поэтому новый запуск с `--uv-reset` сообщает сразу; в `--split` группа, чьи значения в HiveOS перезаписал другой запуск,
+  пишет их снова. Лок ядра пишется отдельной merge-записью, поэтому HiveOS его сохраняет (раньше *Lock Core Clock* мог остаться прежним).
 
-**Как сделать токен.** Веб HiveOS → настройки аккаунта → *Sessions* / API → **новый API-токен только для этого** (отдельный токен
-можно отозвать отдельно). Впишите его в *Extra config arguments* полётного листа:
-
-```
---auto-uv --hive-oc-sync --hive-oc-sync-token ВАШ_ТОКЕН
-```
-
-Майнер маскирует токен на экране и в логе.
-
-**Или без токена в листе:** токен в полётном листе видят все, у кого есть доступ к ферме, а на риге он виден в `ps` и в конфиге
-рига. Если не хотите держать его в листе, положите его в файл, который читает только root:
+**Как сделать токен.** Веб HiveOS → настройки аккаунта → *Sessions* / API → **новый API-токен только для этого** (токен даёт
+полный доступ к ферме; отдельный можно отозвать отдельно). Храните его на риге в файле, который читает только root:
 
 ```
 nano /root/ffg-hive-token          # вставить токен, сохранить
 chmod 600 /root/ffg-hive-token
 ```
 
-и используйте `--auto-uv --hive-oc-sync --hive-oc-sync-token-file /root/ffg-hive-token` (не в `/hive-config`: файлы там читает
-любой пользователь). Отклонённый токен: оранжевая строка, до следующего рестарта в профиль больше не пишется, сообщения идут дальше.
+и в *Extra config arguments*: `--auto-uv --hive-oc-sync --hive-oc-sync-token-file /root/ffg-hive-token`. Не в `/hive-config`:
+файлы там читает любой пользователь. Токен прямо в полётном листе (`--hive-oc-sync-token …`) тоже работает, но тогда он виден
+в списке процессов (`ps`) и в конфиге рига; в своём логе и на экране майнер его маскирует. Отклонённый токен (HTTP 401/403):
+оранжевая строка, до следующего рестарта в профиль больше не пишется, сообщения идут дальше. Нет сети: повтор через 10 минут,
+майнинг продолжается.
 
 ![Сообщение в HiveOS: результаты по картам и строки для профиля разгона](docs/img/ffg181-hiveos-ocsync-message.png)
 
-![Профиль разгона после --hive-oc-sync: CORE 360 360 345 345, LCORE 1800, LMEM 810](docs/img/ffg181-hiveos-oc-after.png)
+![Профиль разгона после --hive-oc-sync: CORE 360 360 345 345, LCORE 1800, LMEM 810 в алгоритме Ting](docs/img/ffg181-hiveos-oc-after.png)
 
 ![Экран майнера: CMFD подобран (−18 % на риг за 14 мин) и строка «hive-oc-sync: sent to HiveOS»](docs/img/ffg181-autouv-cmfd-tuned.png)
 
 ### 33. Другие изменения 1.8.1 (HiveOS, NEB, пулы)
 
-- **Окно майнера HiveOS не закрывается.** После выхода с ошибкой майнер стартует снова в том же окне
-  (`freeforgem exited (code N), restarting in 5 s`); разовые флаги (раздел 30) на таком старте пропускаются. `miner stop` /
-  `miner restart` (и watchdog HiveOS) работают как раньше. После частых выходов окно ждёт 10 минут перед следующим стартом;
-  `miner restart` запускает сразу.
-- **В имени пакета HiveOS ровно один дефис:** `freeforgem-1.8.16_hiveos.tar.gz` (имя-версия_hiveos). Со вторым дефисом HiveOS
-  берёт неверное имя майнера, и майнер молча не стартует. HiveOS кэширует пакет по имени файла: новую сборку под тем же именем
-  кладите в новую папку URL или на риге выполните `/hive/miners/custom/custom-get <URL> -f`.
-- **`--split` в HiveOS с листом любой монеты:** пул и кошелёк листа уходят в группу монеты листа. Лист NOID без `--algo`
-  работает сам.
-- **NEB:** движок nebgpu 0.8.4, быстрее на Turing. `--table-mclock 810` опускает память только там, где NEB она не нужна; для
-  модели, которой нужна полная частота памяти, она остаётся полной, и это правильно (на 810 МГц такая модель потеряла бы большую
-  часть хешрейта). Ложной тревоги `NO TABLE` для такой модели больше нет.
-- **Испорченная сессия пула заменяется** (NEB, NOID, PROX, Ting, stratum Pearl): если пул уронил сложность шары или отвечает
-  поздно при большом числе stale, майнер открывает новую сессию: жёлтая строка `pool: reconnecting: <причина>`. Ваша сессия и
-  сессия комиссии отслеживаются каждая отдельно.
+- **Окно майнера HiveOS не закрывается.** h-run.sh держит майнер в цикле в том же окне: после выхода с ошибкой пишет
+  `freeforgem exited (code N), restarting in 5 s` (экран, лог, `miner log`) и запускает его снова; разовые флаги (раздел 30) на
+  таком старте пропускаются. `miner stop` / `miner restart` (и watchdog HiveOS) заканчивают цикл, как раньше. Больше 5 выходов за
+  10 минут или 12 самоперезапусков майнера за час (код выхода 4) — пауза 10 минут в окне перед следующим стартом; `miner restart`
+  запускает сразу. Окно закрывается («[screen is terminating]») только при `miner stop` / `miner restart`.
+- **В имени пакета HiveOS ровно один дефис:** `freeforgem-1.8.19_hiveos.tar.gz` (имя-версия_hiveos). Со вторым дефисом (например,
+  `freeforgem-1.8.19-test_hiveos.tar.gz`) HiveOS берёт неверное имя майнера, и майнер молча не стартует. Ещё HiveOS кэширует пакет по
+  имени файла: новую сборку под тем же именем кладите в новую папку URL или на риге выполните
+  `/hive/miners/custom/custom-get <URL> -f`.
+- **NEB `--table-mclock 810`:** память опускается, только пока карта майнит на чистом табличном пути. Пока строится таблица новой
+  модели, на L=3 и для модели, которую движок считает без таблицы (`table off: P(L<=2) ... < NEBGPU_DTABLE_MINP`), память работает
+  на полной частоте. Это нормально и правильно: на RTX 3070 такая модель на 810 МГц дала 7,9 MA/s при 56 Вт против 37,5 MA/s при
+  140–150 Вт на полной частоте (−79 % хешрейта, −47 % на ватт). Пока лок действует, таблица показывает `/810` бирюзовым.
+  Ложной тревоги `NO TABLE` для такой модели больше нет: `NO TABLE` теперь значит таблицу, пропавшую без причины.
+- **Испорченная сессия пула заменяется** (NEB, NOID, PROX, Ting, stratum Pearl): больше 20 шар в секунду 60 с подряд (пул уронил
+  сложность шары) или поздние ответы (медиана больше 10 с за 3 минуты) при больше 20 % stale — майнер открывает новую сессию,
+  жёлтая строка `pool: reconnecting: <причина>`, не чаще раза в 10 минут. Ваша сессия и сессия комиссии отслеживаются каждая
+  отдельно.
 - **`--api-port N` на всех монетах** (теперь и Pearl, NOID, PROX, CMFD; по умолчанию выключен, Ting по-прежнему отдаёт 4068).
+- **Движок NEB nebgpu 0.8.4** (движок FFGN 1.0.15): более быстрый компактный путь кандидатов на Turing (CC 7.5) для обоих слотов
+  данных; остальные карты — как с 0.8.3.
+- **`--split` в HiveOS с листом любой монеты:** пул и кошелёк листа уходят в группу монеты листа (`--algo` в Extra config, иначе
+  *Coin* листа, иначе по URL). Одиночный лист NOID без `--algo` сам получает `--algo noid`.
 - **Комиссия без изменений:** 1 % (раздел 10).
 
+### 34. Плановая пауза: карта отдана LLM (новое в 1.8.9)
+
+Если майнер останавливают намеренно на несколько минут (карту берёт LLM, идёт тест), FFGD покажет риг как «не отвечает» и, с Telegram, сообщит об этом. Предупредите заранее:
+
+```
+freeforgem --pause-for 9 --reason "карта отдана LLM" --wait-seen 15
+```
+
+Необязательно: `--holder llm|user|game|render|other` (кто занял карту) и `--devices 0,2` (какие карты; пусто — все). Майнер по-прежнему останавливается целиком; FFGD показывает карты и ведёт историю пауз.
+
+Команда ничего не останавливает и не запускает: она пишет `ffgd-pause.json` в папку состояния майнера (`--uv-dir` или `$FFGP_STATE_DIR`) и с `--wait-seen` ждёт (не дольше указанных секунд), пока FFGD это прочтёт (FFGD спрашивает каждые ~10 с, пока майнер работает). Потом останавливайте майнер как обычно. FFGD покажет «пауза: карта отдана LLM, до 14:35» нейтральным цветом, без тревоги и без Telegram. До 120 минут; через две минуты после конца риг, который всё ещё молчит, считается «не отвечает» как обычно, поэтому забытая пауза не скроет настоящую поломку. `freeforgem --pause-clear` завершает паузу раньше. Без файла ничего не меняется: остановленный майнер — «не отвечает» (в Telegram только через 10 минут, Настройки → Telegram).
+
+Для юнита systemd: drop-in с `ExecStop=-/путь/freeforgem --pause-for 12 --reason "карта отдана LLM" --wait-seen 15 --uv-dir /путь/к/state` выполняется до того, как майнер получит SIGTERM.
+
+### 35. Сторож линка: риг остаётся в FFGD, пока майнер остановлен (новое в 1.8.14)
+
+На Linux / HiveOS FFG, запущенный от root со связью (`--ffgd <ключ>` или `--ffgd-listen`), ставит маленькую службу systemd `ffgd-keeper.service`. Когда вы останавливаете майнер в HiveOS (`miner stop` или «стоп» полётного листа), служба примерно через 20 с поднимает ту же связь с FFGD (тот же ключ рига, та же папка состояния), и FFGD показывает риг серым «майнер остановлен (HiveOS)», а не «не отвечает». Служба не майнит и не имеет доступа к картам (`PrivateDevices=yes`). Из FFGD можно смотреть статус и журнал и обновить FFG (обновление подтверждается при следующем запуске по хешрейту, как всегда); запустить майнер из FFGD нельзя (вы остановили его в HiveOS намеренно), как и менять настройки, выполнять команды и запускать сторонний майнер. Когда майнер снова запускается, служба за секунду отдаёт ему связь и ждёт.
+
+Что остаётся на риге: `/opt/ffgd/keeper/ffgd-keeper` (копия FFG под своим именем, `pgrep -x freeforgem` её не считает; обновляется при каждом запуске FFG; переживает переустановку майнера листом), `/opt/ffgd/keeper/link-args.json` (параметры связи, только для root: в нём ключ фермы), `/etc/systemd/system/ffgd-keeper.service` и два файла блокировки в папке состояния (`ffgd-miner.lock`, `ffgd-link.lock`). Без root или без systemd ничего не ставится (об этом одна строка в журнале).
+
+Выключить: `--no-ffgd-keeper` в Extra config arguments (или `FFG_NO_KEEPER=1` в окружении) — следующий запуск удалит установленного сторожа. Удалить вручную: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-keeper-remove` (останавливает и выключает службу, удаляет юнит, `/opt/ffgd/keeper` и пустой `/opt/ffgd`). На риге остаётся папка состояния FFG (`/hive-config/freeforgem`: ключ рига `ffgd-link.key`, сохранённые настройки, файлы блокировки) — ею пользуется сам FFG. На Windows сторожа нет.
+
+### 36. Сторонний и CPU-майнер из FFGD: что могут роли и что проверяет FFG (новое в 1.8.19)
+
+**Участник с ролью Manager полностью управляет ригом.** Запуск стороннего или CPU-майнера — это запуск программы, её строки запуска или строк установки (`sh -c`, скрипт) от того пользователя, под которым работает FFG. На HiveOS это root. Давайте роль Manager только тем людям и агентам, которым дали бы пароль root рига. Operator и Viewer программы не запускают.
+
+Что FFG проверяет перед запуском такой программы:
+- **sha256.** Ссылка без sha256 (его нет ни в запросе, ни рядом с файлом релиза как `.sha256`) запускается только ключом владельца фермы. Другому участнику нужно добавить `"unverified": "run-unverified-binary"`; `--yes` в FFGD этого не делает. После скачивания статус показывает посчитанный sha256 — укажите его в следующий раз.
+- **Папка.** Перед каждым стартом её приводят в порядок:
+  - владелец root;
+  - без setuid и setgid, без записи для группы и остальных;
+  - без ссылок наружу;
+  - не больше 8 ГиБ (проверяется по списку архива ещё до распаковки).
+  
+  Если папку готовил старый FFG и она небезопасна как есть, её готовят заново из проверенного архива. Что поменялось, пишут строки `made safe to run as root` и `prepared anew` и запись `miner-safe` в журнале действий.
+- **Замена версии** (`/miner/swap`, `/cpu/swap`):
+  - шара, принятая пулом, оставляет новую версию;
+  - 3 отказа без принятой шары возвращают прежнюю (`only-rejected`);
+  - хешрейт без принятой шары оставляет версию «без подтверждения пула» ещё на 3 срока пробы, потом возвращается прежняя (`no-accepted-share`);
+  - проба — 30…1800 с (по умолчанию 180; диапазон рига — в `runner.swap.probe_secs`);
+  - замена меняет только версию: пул, кошелёк и воркер остаются из задания (другие — отказ `swap-keeps-pool`);
+  - перезапуск FFG ради карт (код 75: модель загружается или выгружается) во время пробы не засчитывается новой версии: её пробуют заново, когда она запустится (`miner-swap-reprobe`); любой другой перезапуск FFG во время пробы возвращает прежнюю версию;
+  - папки прежних версий удаляются, когда новая оставлена (`miner-tidy` в журнале действий); присланный файл, который не нужен ни одному заданию, удаляется через час; один и тот же архив не распаковывается дважды. Удаляются только папки, созданные этим воркером (общие с другими воркерами и чужие остаются).
+  - rc16: установленные майнеры хранятся — разные майнеры, а не пачка версий одного: у каждого майнера (по имени программы) две последние запускавшиеся версии, не больше 8 разных майнеров; если на диске меньше 5 ГБ свободно, первыми уходят дольше всех не запускавшиеся. Работающий, тот, на который он вернётся, папки CPU-задачи и закреплённые не удаляются никогда. `GET /ffgd/v1/miner/installed` — список; `POST /ffgd/v1/miner/installed/remove {"id"}` удаляет неработающий (владелец или менеджер); `POST /ffgd/v1/miner/installed/pin {"id","pin":true|false}` закрепляет (только владелец). Замена версии на установленную с её sha256 берёт готовую папку без скачивания. Пределы задаёт владелец: `POST /ffgd/v1/miner/installed/limits {"keep_families":1..64,"keep_per_family":1..10,"reserve_gb":0..1024}` (не задано — 8 / 2 / 5).
+  - rc18: майнер — это его программа и откуда он взят (`suprminer-neptune (ocminer/suprminer)`), так что два майнера с одноимённой программой не смешиваются. Ради места уборка удаляет, только если это действительно возвращает резерв; иначе не удаляет ничего и говорит об этом (`space_warning` в списке). Первая уборка после обновления FFG ничего не удаляет, а только пишет в журнал действий, что удалила бы. Программа строки запуска — всегда файл пакета: путь вне его отклоняется `exe-outside` (скрипт пакета можно запустить только через /bin/sh или /bin/bash). Замена на установленный майнер без строки запуска берёт его собственную строку.
+  - rc19: в списке видны все папки базы стороннего майнера, и те, что этот воркер не ставил (`unmarked`: вручную или другим FFG); уборка их не трогает, владелец фермы может удалить ту, из которой ничего не работает. Оболочка (/bin/sh, /bin/bash) запускает только скрипт пакета и не получает ввода через линк.
+- **Скрипт как программа** (Linux): файл со своей строкой `#!` запускается как майнер, если в пакете нет бинаря или его называет строка запуска. Его интерпретатор должен быть на риге (иначе `interpreter-missing`); проверки папки и подтверждение — те же, что у бинаря. В статусе — `launch.program_kind` (`elf`, `script`).
+- **Старт участника на пул или кошелёк, которых у вас здесь нет**, не запрещается (Менеджер может запускать майнер), но о нём сказано: `pool_differs` / `wallet_differs` в ответе и в статусе, `miner-pay-differs` в журнале действий с тем, кто попросил. Известными считаются пул и кошелёк самого FFG и те, что вы сами запускали сторонним майнером. CPU-задача строже: пул или кошелёк в ней требует права на кошельки. Это подсказка для ошибок, не защита (`pay_check: "hint"`): значения вида `-o` / `-u` в строке запуска тоже проверяются, а файл конфигурации, окружение и пароль майнера — нет (кошелёк в URL пула, `stratum+tcp://WALLET@host`, — да). `POST /ffgd/v1/miner/back` (только владелец фермы, 1.8.19) отменяет это: перезапуск участника возвращает прежние аргументы, старт участника — возврат к FFG (`can_go_back`, `before_member` в статусе).
+- **Другие майнеры той же папки.** Если из папки этого майнера FFG запускают и другие юниты или воркеры, статус (`runner.shared_folder_workers`) и ответы обновления (`shared_workers`) их называют: обновление одного заменяет бинарь всем.
+- **Остановка** снимает всю группу процессов: замороженному CPU-майнеру сначала приходит SIGCONT, а майнер, запущенный скриптом, не продолжает майнить. Если FFG убит, оставшееся снимает systemd (юнит `ffg-standalone`) или `h-run.sh` (HiveOS). В своём юните (например, по юниту на карту) оставьте `KillMode=control-group` по умолчанию.
+- **Карта, взятая агентом** (`/ffgd/v1/rig/card`), принадлежит ключу агента, имя — только подпись. Вернуть карту может только этот ключ или владелец фермы. Держание, чей срок вышел, само возвращает карту FFG (`card-expired` в журнале действий, от имени держателя); новое взятие с более ранним концом отвечает `shortened: true`. Пока карта у агента или у модели, сообщения FFG говорят, у кого она («held by X», «lent to the LLM»). Запрос участника, которому риг отказал (сертификат отозван, риг вне области, роли мало), — строка журнала действий `team-refused`, не чаще раза в час на ключ.
+- **CPU-задача рядом с моделью на том же процессоре** (`while_llm`): `auto` (по умолчанию) замораживает CPU-майнер на время запроса к модели и урезает его до процессоров без движка модели, пока модель просто загружена; `pause` останавливает его, пока модель загружена (в FFGD — «не майнить на CPU, пока работает LLM»). Заморозка без признаков живого запроса кончается через 30 мин (`freeze_capped` в `/cpu/status`, `cpu-freeze-capped` в журнале действий), снова замораживает только после затишья. Признак жизни — прогресс от аддона (аддон 0.2.39 и новее); без него предел не действует — долгая сессия и зависший движок там неотличимы — и заморозка дольше 30 мин только отмечается (`freeze_long`, `cpu-freeze-long`). `llm_slowdown_est` в `/cpu/status` — сколько скорости генерации стоит майнер, по цифрам аддона о настоящих запросах (null, пока их мало; предел владельца — 10 %). Замер на машине с 2× EPYC (22.12): `auto` в пределах 3 % от `pause` по генерации, первый токен на 1–2 с позже. `auto:N` (с 1.8.19) замораживает как `auto`, а между запросами работает в N потоков: сначала ядра узлов NUMA без движка, затем их вторые аппаратные потоки, затем узел движка. rc16: при признаке занятости, которому FFG доверяет (слово аддона или процессорное время самого движка), `auto` работает на всех процессорах задания, пока модель простаивает, и замораживается на время запроса; без такого признака, на Windows, после предела заморозки или если заморозка не сработала за 2 с (на 10 мин, `cpu-auto-careful` в журнале действий) — как раньше, только процессоры без движка. `/cpu/status` → `llm.auto_rule` говорит, какое правило действует (`rule`: `all+freeze` | `careful`, `why`, `n` потоков). Замерено только на одной машине (2× EPYC, модель на картах, 22.12: 192 потока стоили модели 1–2 %); предел владельца 10 % проверяется оценкой `llm_slowdown_est`; `auto:N` и `pause` остаются ручным выбором.
+- **Ключ рига на HiveOS** (с 1.8.19). Основная копия ключа защищена; копия, которую читает любая служба, по умолчанию остаётся — ради перепрошивки. FFG берёт ключ из `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key` (root, 0600); первый запуск 1.8.19 переносит его туда. Копия `ffgd-link.key` в `/hive-config/freeforgem` остаётся: с ней риг после перепрошивки образа остаётся в FFGD тем же ригом, и её читает старый FFG после отката. HiveOS монтирует этот раздел так, что любой локальный пользователь И любая служба читает любой файл на нём (и `ffgd-llm` аддона LLM); chmod там ничего не меняет. Если ригу не нужно сохранять ключ при перепрошивке: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove` (тогда перепрошивка или старый FFG создадут новый ключ, и FFGD скажет «ключ рига изменился»); `--ffgd-key-hive-copy keep` запишет копию снова при следующем запуске. `/ffgd/v1/system/status` говорит об этом: `rig_key_copy: "readable-by-services"` или `"removed"`. Файл ключа, который есть, но не читается или не является ключом (пустой, обрезанный, ошибка чтения раздела), никогда не приводит к созданию нового ключа: линк остаётся выключенным (`link_key: "copy-unreadable"`, `rig-key-unreadable` в журнале действий), FFG майнит дальше и раз в минуту пробует прочитать ключ снова.
+
+### 37. Tenrai и SASEUL: модульные монеты (новое в 1.8.19)
+
+**Что это.** Tenrai (TRAI) и SASEUL (SL) майнятся нашими движками ffgtr и ffgs. Это подписанные модули, их нет в архиве. FFG
+скачивает модуль при первом запуске: из `--module-source` или, по умолчанию, из релиза `modules` нашего GitHub. Подпись и sha256
+проверяются, модуль остаётся для следующих запусков.
+
+**Windows.** `start-tenrai.bat` (пул Suprnova `stratum+tls://trai.suprnova.cc:8686`, пароль `x`) и `start-saseul.bat` (пул Kavatar SL
+Pool `sl.kasplay.online:3333`). Впишите в файле WALLET: ваш адрес trai1... или ваш адрес SASEUL (44 шестнадцатеричных символа).
+С пустым WALLET файл останавливается с сообщением: майнинга «в никуда» не будет.
+
+**Linux / HiveOS.** `--algo tenrai --pool stratum+tls://trai.suprnova.cc:8686 --wallet trai1... --password x` или
+`--algo saseul --pool sl.kasplay.online:3333 --wallet АДРЕС --referrer АДРЕС`.
+
+**Комиссия SASEUL.** 1 %, если в `--referrer` ваш собственный кошелёк (минута разработчика тогда майнится на Kavatar SL Pool
+`sl.kasplay.online:3333`, а если он недоступен — на вашем пуле); с чужим кошельком или без `--referrer`: 2 % (1 % разработчику +
+1 % реферальная), обе на вашем пуле. `start-saseul.bat` подставляет ваш WALLET в REFERRER, если REFERRER пуст. Tenrai: 1 %.
+
+**Их ключи из FFGD.** `GET /ffgd/v1/capabilities` называет обе монеты в `algorithms[]` с их ключами: pool, wallet, worker, password,
+devices, частоты и `vdd`; у SASEUL ещё `uv-offset`, `temp-stop` и `referrer`.
+
+**Долгий первый шаг.** Первый запуск модуля и CMFD (её модель 6,4 ГБ) сначала скачивает. Apply из FFGD ждёт этого: в его статусе
+`"phase":"preparing"` и `preparing {what, done_mb, total_mb, rate_mbps}`, а окно подтверждения начинается после скачивания.
+Скачивание, которое упало или 10 минут не продвигается, заканчивает ожидание (дальше может быть обычный откат). Скачанное
+остаётся и докачивается. Пробный apply CMFD на риге без модели называет размер, папку и свободное место (`cmfd-model-download`);
+если места нет, apply отклоняется (`cmfd-model-no-room`).
+
 ## 中文
+
+全部参数列表（各参数的作用、取值、默认值）：与本文件同目录的 `PARAMETERS.md`（源码中为 `docs/PARAMETERS.md`）。
+
+`--help` 和 `--version` 对我们的任何程序都是安全的（`freeforgem`、其副本 `ffgd-keeper`、`ffg-hive.sh` / `ffg-hive-return`、`h-run.sh`、`platform-check.sh`、`.bat` 文件、`start.ps1`）：只打印并以 0 退出——不启动任何东西，不改频率、文件或锁。未知参数以代码 2 和提示退出，绝不以默认设置运行（自 1.8.19 起）。同一状态目录上的第二个 FFG 以代码 6 退出，不做任何更改。
+
+### 0. 连接 FFGD：在额外参数中加 `--ffgd <密钥>`（1.8.4 新增）
+
+在 FFGD 中：**矿机 → 添加矿机…**（或 **设置 → 矿场密钥**）→ **复制**——得到一行 `--ffgd ffgd1…`，所有矿机通用。把它加到矿工参数中
+（HiveOS：*Extra config arguments*；Windows `start.bat`：`set "EXTRA=--ffgd ffgd1…"`；Linux：命令行），启动矿工：矿机会自动出现在 FFGD 中
+（同一局域网内约一分钟）。连接监听 TCP 47881（用 `--ffgd-listen 地址:端口` 修改），只有您的控制台能连接。矿机会在局域网内广播自己
+（`--ffgd-no-beacon` 关闭）、告知同一矿场的其他矿机，并在可从外部访问时，在公共 BitTorrent DHT 中留下只有矿场密钥持有者能读的加密记录
+（`--ffgd-no-dht` 关闭）。`--ffgd-upnp` 请求路由器转发端口（默认关闭）。密钥不会写入日志（只显示所有者密钥指纹），也不会写入磁盘；
+密钥损坏时只在日志中提示一行，挖矿照常进行。
+
+**自 1.8.4 起。** *矿场中继节点：*带矿场密钥的矿机与您矿场的中继节点保持一条出站连接，没有直连路由时 FFGD 通过该节点连接矿机（节点只转发加密字节；与控制台的通道是端到端的）。`--ffgd-relay 主机:端口` 指定节点（可重复），`--ffgd-no-relay` 关闭。*Windows 防火墙：*连接使用端口的 TCP **和** UDP（QUIC）；以管理员身份运行一次 `start.bat`，它会为 `freeforgem.exe` 放行两者，并删除 Windows 在“允许访问？”无人回答时创建的阻止规则。*CPU 矿工：*FFGD 可以将我们自己的 CPU 矿工作为单独的软件包安装；安装后配合 `--cpu-pool 主机:端口 --cpu-wallet 地址`（可选 `--cpu-coin xmr|zcd`、`--cpu-threads N`），FFG 会在 GPU 矿工旁运行它并随 FFG 一起停止（本地 API 的 `GET /cpu`）；没有软件包时不运行任何东西。自 1.8.19 起，矿池把矿机名显示为矿工名（`--cpu-worker 名称`，默认为矿机名；pool.zcd.lol：`地址.名称`，HashVault 及其他 XMRig 矿池：密码和 `--rig-id`）。FFG 需要而矿机上没有的软件包（CPU 矿工、ffgs / ffgtr 模块）从 `--module-source`（FFGD 设置 `module-source`）获取：局域网地址、矿机上的文件夹或 `file://`（包括移动硬盘）、任意 `https://` 链接，多个用逗号分隔按顺序尝试，最后是默认来源（CPU 矿工：先是我们 `modules` 发布中已签名镜像列表 `ffg-cpu-mirrors.json` 的地址，然后 https://direct.kasplay.online/ffg-cpu/，然后它自己的仓库 https://github.com/cocicka123/cpu-miner-addon，发布 `ffg-cpu`，一个失败就换下一个；模块来自我们的 `modules` 发布）；无论来源如何都检查签名和 sha256。
+
+**仅 CPU 的矿机（没有显卡），自 1.8.19 起。** 在没有显卡的矿机上 FFG 只运行 CPU 矿工：常规启动参数（Pearl 的 `--wallet` 和 `--pool`，挖矿启动需要它们）加上 `--cpu-pool 主机:端口 --cpu-wallet 地址 --cpu-coin xmr`；HiveOS 上使用 `custom freeforgem` 飞行表，把这些参数写在 *Extra config arguments* 中（见 HIVEOS.md）。Linux / HiveOS 与 Windows 相同：FFG 找不到显卡和 GPU 设备时，只输出一次 `no GPU on this rig: FFG stays as the agent and runs the CPU miner`，矿机上没有 `ffg-cpu` 时先安装，然后运行它，并保持运行（带 `--ffgd` 时作为连接上的代理），而不是退出；HiveOS 显示 CPU 算力（算法 `randomx`）和份额。之后加入的显卡在重启后使用。模块币种（SASEUL、Tenrai）此前就能在没有显卡时运行 CPU 矿工。
+没有显卡且没有已加载模型时，CPU 矿工获得全部逻辑线程（或正好 `--cpu-threads N` 个）：不为 GPU 矿工保留核心。它的每个线程绑定到布局中自己的逻辑 CPU（多路服务器上 NUMA 据此放置数据集），Linux 上有至少 3 个空闲 1GB 页时使用它们；`[cpu] layout:` 一行说明线程数、绑定、NUMA 节点数和 1GB pages on/off。
 
 ### 1. 这是什么
 
 FreeForGem 是面向 NVIDIA 显卡的 **Pearl (PRL)**（pearlhash，有用工作量证明）GPU 矿工，开发者抽水 **1%**。
 自 1.6.0 起也可挖 Common Foundry（CMFD，第 13 节），自 1.7.0 起可挖 **NOID**（Parano1d，第 15 节），自 1.7.8 起可挖 **Proxima (PROX)**（第 21 节），自 1.8.0 起可挖 **NEB**（nebhash v2，第 24 节）和
 **Ting / Daler (DLR)**（第 26 节）。自 1.8.0 起，同一台矿机还可以**在不同显卡上挖不同的币**（`--split`，第 27 节）。
-1.8.0 新功能概览：第 25 节。
+自 1.8.0 起的改动概览：第 25 节。
 
 **名称。** 自 1.7.0 起，多币种矿工（Pearl + CMFD + NOID）更名为 **FreeForGem**（程序 `freeforgem`，HiveOS 自定义矿工
 `freeforgem`，代码仓库 `pepsykolya/FreeForGem`）。**FreeForGemPear** 作为 Pearl 矿工以原名继续存在。从 FreeForGemPear 迁移：
@@ -3720,7 +4064,7 @@ FreeForGem 是面向 NVIDIA 显卡的 **Pearl (PRL)**（pearlhash，有用工作
 | RTX 30xx（Ampere，sm_86）：3060 / 3060 Ti / 3070 / 3070 Ti / 3080 / 3090 | **主要目标，已调优：RTX 3070 约 70 TH/s，约 107 W** |
 | RTX 40xx（Ada，sm_89） | 自 1.5.4 起使用专用内核（RTX 4070 Ti：算力相同，功耗比 RTX 30xx 内核低约 10 W） |
 | RTX 50xx（Blackwell，sm_120） | 自 1.5.0 起支持，使用编译内核（未调优）；需要驱动 570+ |
-| CMP 50HX（TU102） | 可以运行：**驱动 610.43.03 下，锁频 1300 时每卡约 67 TH/s，锁频 1500 时约 77 TH/s**（每卡 166–176 W，4× CMP 50HX 矿机，1.7.8）。旧驱动 550.78 与 595.91.07 下仅约 2.6 TH/s（int8 张量核心被削减约 17 倍）：请更新驱动 |
+| CMP 50HX（TU102） | 可以运行：**驱动 610.43.03 下，锁频 1300 时每卡约 67 TH/s，锁频 1500 时约 77 TH/s**（每卡 166–176 W，4× CMP 50HX 矿机，实测于 1.7.8）。旧驱动 550.78 与 595.91.07 下仅约 2.6 TH/s（int8 张量核心被削减约 17 倍）：请更新驱动 |
 | RTX 20xx / GTX 16xx / CMP 30HX–50HX（Turing，sm_75） | 自 1.5.3 起支持，专用内核：RTX 2060 SUPER @1605 MHz 约 49.9 TH/s；**显存必须锁定 5001，不是 810** |
 | AMD Radeon RX 6000（RDNA2），Windows | **1.6.0 新增**，自有 OpenCL 内核：RX 6800 XT 上 34.4 TH/s（第 14 节） |
 | 更老的显卡、A100（sm_80）、Linux / HiveOS 上的 AMD | 不支持 |
@@ -3729,19 +4073,19 @@ FreeForGem 是面向 NVIDIA 显卡的 **Pearl (PRL)**（pearlhash，有用工作
 
 * NVIDIA 显卡：RTX 30 / RTX 40（专用内核）、RTX 20 / GTX 16 / CMP、RTX 50（自 1.5.0 起）；NVIDIA 驱动 **525 或更新**（RTX 50xx：**570+**）。
 * 或者（**仅限 Windows**）使用 **AMD Radeon RX 6000**（RDNA2）显卡及 AMD Adrenalin 驱动（自 1.6.0 起，见第 14 节）。
-* HiveOS、Linux x86_64（glibc 2.31+，Ubuntu 20.04+）或 Windows 10/11 x64。不需要 CUDA toolkit、Python 或 WSL。
+* HiveOS（所有镜像）、Linux x86_64（glibc 2.27+，Ubuntu 18.04+；NEB 需 2.29+，CMFD 需 2.30+）或 Windows 10/11 x64。不需要 CUDA toolkit、Python 或 WSL。HiveOS 软件包启动时会检查 glibc 和 NVIDIA 驱动，并用一行提示需要升级什么（在任何 Linux 上 `./platform-check.sh` 也可检查）。
 * PRL 钱包地址（`prl1...`）以及到 Pearl stratum 矿池的网络连接。
-* NEB 和 Ting（1.8.0）：NVIDIA GTX 10 或更新（Ting 还支持通过 OpenCL 的 AMD）；引擎和 NEB 数据集已包含在软件包中（第 24、26 节）。
+* NEB 和 Ting（自 1.8.0 起）：NVIDIA GTX 10 或更新（Ting 还支持通过 OpenCL 的 AMD）；引擎和 NEB 数据集已包含在软件包中（第 24、26 节）。
 * 显存：矿工几乎不占用显存。
 
 ### 3. HiveOS 设置（分步说明）
 
 FreeForGem 在 HiveOS 中作为 **Custom miner** 运行：无需 SSH，无需手动安装。
 
-**安装链接 (1.8.0)：**
+**安装链接（本版本 1.8.19）：**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
 ```
 
 1. **钱包。** 在 *Wallets* 中添加 PRL 钱包：币种 `PRL`，你的 `prl1...` 地址。
@@ -3756,7 +4100,7 @@ https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.
    |---|---|
    | Miner name | `freeforgem`（粘贴链接后自动填入） |
    | Installation URL | 上面的链接 |
-   | Hash algorithm | `pearlhash`（或保持 `----`） |
+   | Hash algorithm | `pearlhash` |
    | Wallet and worker template | `%WAL%.%WORKER_NAME%` |
    | Pool URL | `pearl-eu2.luckypool.io:3360`，或 Kryptex `prl-eu.kryptex.network:7048`（第 6 节中的任一矿池） |
    | Pass | 留空 |
@@ -3765,7 +4109,7 @@ https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.
 4. **应用。** *Apply changes*，*Create flight sheet*，然后应用到矿机。
 
 矿工日志位于 `/var/log/miner/freeforgem/freeforgem.log`，也可在 HiveOS 矿工控制台查看。
-仪表盘显示每块显卡和总算力、温度、风扇，以及已接受和被拒绝的份额；自 1.7.2 起在矿工版本旁显示整机能效（Pearl 为 TH/W，NOID 为 MH/W）；自 1.7.5 起还显示已发布的新版本（`1.7.8 0.652 TH/W, need update!!`：矿工在启动约 1 分钟后及每约 12 小时检查 GitHub，不会自动安装；`--no-update-check` 关闭）。更新时把 Installation URL 改成新版本即可。
+仪表盘显示每块显卡和总算力、温度、风扇，以及已接受和被拒绝的份额；自 1.7.2 起在矿工版本旁显示整机能效（Pearl 为 TH/W，NOID 为 MH/W）；自 1.7.5 起还显示已发布的新版本（`<version> 0.652 TH/W, need update!!`：矿工在启动约 1 分钟后及每约 12 小时检查 GitHub，不会自动安装；`--no-update-check` 关闭）。更新时把 Installation URL 改成新版本即可。
 更详细的同一指南：[HIVEOS.md](HIVEOS.md)。
 HiveOS 按文件名缓存下载的压缩包：每个版本的文件名都不同，因此请始终粘贴新版本的链接。
 NEB、Ting 以及在不同显卡上挖不同币的矿机：见第 24、26、27 节和 [HIVEOS.md](HIVEOS.md)。
@@ -3773,8 +4117,8 @@ NEB、Ting 以及在不同显卡上挖不同币的矿机：见第 24、26、27 �
 ### 4. 不使用 HiveOS 的 Linux
 
 ```
-tar xzf freeforgem-1.8.16-linux-x86_64.tar.gz
-cd freeforgem-1.8.16
+tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
+cd freeforgem-1.8.19
 ./freeforgem --self-test        # 可选：将 GPU 内核与 CPU 参考实现比对
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet 你的PRL地址 --worker rig1     # LuckyPool
 ./freeforgem --pool prl-eu.kryptex.network:7048 --wallet 你的PRL地址 --worker rig1       # Kryptex
@@ -3795,8 +4139,8 @@ cd freeforgem-1.8.16
 
 原生 Windows 版本：无需 WSL、无需安装 CUDA、无需 Python。只需要 NVIDIA 驱动。
 
-1. 从发布页面下载 **`freeforgem-1.8.16-windows-x64.zip`**：
-   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16-windows-x64.zip`
+1. 从发布页面下载 **`freeforgem-1.8.19-windows-x64.zip`**：
+   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19-windows-x64.zip`
    并核对 SHA-256（第 9 节）。
 2. 解压到**不含空格和非英文字符**的文件夹，例如 `C:\FreeForGem`。
 3. 选择对应矿池的启动文件——每个都可直接运行，只需修改钱包：
@@ -3837,7 +4181,7 @@ rem 通过驱动锁定频率和功耗限制（需管理员；重启后失效）�
 nvidia-smi -lgc 1665
 nvidia-smi -lmc 810
 nvidia-smi -pl 165
-cd /d C:\Mining\freeforgem-1.8.16-windows-x64
+cd /d C:\Mining\freeforgem-1.8.19-windows-x64
 :loop
 powershell -NoProfile -Command "& { .\freeforgem.exe --pool pearl-eu2.luckypool.io:3360 --wallet 你的PRL地址 --worker rig1 --auto-uv --uv-min 135 --uv-max 360 | Tee-Object -Append -FilePath C:\Mining\ffgp.log }"
 timeout /t 10
@@ -3845,7 +4189,7 @@ goto loop
 ```
 
 把 `你的PRL地址` 换成你的 `prl1...` 地址（在 LuckyPool 上进行 PRL+NOCK 合并挖矿时追加 `+你的NOCK地址`）。`-lgc` 锁定核心频率，`-lmc` 锁定显存频率，`-pl` 设置功耗限制（瓦）；`timeout /t 10` + `goto loop` 在任何退出后 10 秒重启矿工，`Tee-Object` 在显示输出的同时写入日志。不重启即可解除锁定：`nvidia-smi -rgc` 和 `nvidia-smi -rmc`。（自带的 `start.bat` 已通过 `LOCK_CCLOCK` / `LOCK_MCLOCK` 和 `MOFFSET` 为你完成锁频和重启循环；仅当你需要 `-pl` 或自定义日志时才用这种自定义 `.bat`。）
-自 1.5.1 起 Windows 压缩包自带此文件，可直接编辑：**`start-nvidia-smi.bat`**（锁频、功耗限制、降压范围、重启循环，日志写入矿工目录下的 `logsfgp.log`；其中的数值针对 RTX 3070，请按你的显卡修改）。
+自 1.5.1 起 Windows 压缩包自带此文件，可直接编辑：**`start-nvidia-smi.bat`**（锁频、功耗限制、降压范围、重启循环，日志写入矿工目录下的 `logs\ffgp.log`；其中的数值针对 RTX 3070，请按你的显卡修改）。
 
 ### 6. 矿池
 
@@ -3879,7 +4223,7 @@ Windows `.bat` 中把同样的 `prl1...+NOCK...` 填入 `WALLET`；HiveOS 中填
 部分，并把矿工名接在最后（`prl1...+nacr1p....rig1`）；日志：`merge mining: PRL to prl1..., +nacr1p... on this pool`。未填 NACR 地址时，
 HimPool 的 NACR 收益归矿池。端口：AlphaPool `eu1.alphapool.tech:5571`（另有 `us1`、`us2`、`ru1`、`sg1`），HimPool `eu.himpool.com:1480`（另有 `in`、`ca`）。
 
-**Kryptex**（1.4.1 已验证）：`--pool prl-eu.kryptex.network:7048`（另有 `prl`、`prl-us`、`prl-br`、`prl-sg`、`prl-hk`、`prl-ru`、
+**Kryptex**（实测于 1.4.1）：`--pool prl-eu.kryptex.network:7048`（另有 `prl`、`prl-us`、`prl-br`、`prl-sg`、`prl-hk`、`prl-ru`、
 `prl-ae` `.kryptex.network`；7048 端口为普通 TCP）。钱包填写你的 `prl1...` 地址。Kryptex 从登录名中读取矿工名，因此自 1.4.3 起矿工在该矿池发送 `prl1....矿工名`（1.4.3 之前 Kryptex 把所有矿机显示为 `worker`）。
 **Kryptex 用户名**（自 1.7.4 起）：钱包也可以填写你的 Kryptex 账户用户名代替 `prl1...` 地址（以 BTC/USDT 支付并自动兑换，统计在 Kryptex 个人面板中查看）；矿工以 `用户名/矿工名` 登录。Windows：把用户名填入 `start-kryptex-*.bat` 的 `WALLET`；HiveOS：钱包填用户名，模板照常 `%WAL%.%WORKER_NAME%`。1.7.4 之前 Windows 启动文件会拒绝它（"WALLET does not look like a PRL address"）。
 大型矿机在 Kryptex 上（每个矿工超过约 0.5 PH/s）自 1.4.5 起可设置自定义份额难度：`--password d=数值`（HiveOS：Extra config arguments；Windows：`.bat` 中的 `PASSWORD`），`数值 = 算力 (H/s) × 每个份额秒数 / 4294967296`；默认 2097152（100 TH/s 的矿工约每 90 秒一个份额）。
@@ -3887,7 +4231,7 @@ HimPool 的 NACR 收益归矿池。端口：AlphaPool `eu1.alphapool.tech:5571`�
 **证明压缩。** 当矿池在登录时同意后，证明以 gzip 压缩发送（约 5 KB，而不是约 270 KB：流量更少、提交更快、过期份额更少）：自 1.4.4 起矿工遵循
 Pearl stratum gzip 协议（在 `mining.authorize` 中发送 `"type":"v2"`；Kryptex 和 LuckyPool 回复 `"type":"v2"`，日志 `pool confirmed gzip proofs`）。
 未确认的矿池收到未压缩的证明。`FFGP_PROOF_GZIP=on` / `off` 可强制指定。
-**在 Kryptex 上使用 1.4.1–1.4.3 的用户：**这些版本未经该协商就发送压缩证明，Kryptex 回复"已接受"但不计入份额。请更新到 1.4.4 或更高版本。
+**在 Kryptex 上使用自 1.4.1 起至 1.4.3 版本的用户：**这些版本未经该协商就发送压缩证明，Kryptex 回复"已接受"但不计入份额。请更新到新版本。
 
 ### 7. 超频（锁定核心、显存、V/F 偏移）
 
@@ -3921,7 +4265,7 @@ RTX 40 和 50 的锁定核心频率高得多（**1900–2500 MHz**），能承�
 Turing（RTX 20 / GTX 16 / CMP 30HX–50HX，sm_75）自 1.5.3 起支持：与 RTX 30 不同，它需要将显存锁定在 5001（见表）；CMP 170HX / A100（sm_80）不受支持。
 
 **CMP 显卡（CMP 30HX / 40HX / 50HX）。** CMP 30HX/40HX 使用 Turing 内核挖 Pearl（显存锁定 5001，auto-uv 上限 +150）。**CMP 50HX
-与 Pearl：** 驱动 610.43.03 下，锁频 1300 时每卡约 67 TH/s，锁频 1500 时约 77 TH/s（每卡 166–176 W；4× CMP 50HX 矿机，FreeForGem 1.7.8）；
+与 Pearl：** 驱动 610.43.03 下，锁频 1300 时每卡约 67 TH/s，锁频 1500 时约 77 TH/s（每卡 166–176 W；4× CMP 50HX 矿机，实测于 1.7.8）；
 旧驱动 550.78 与 595.91.07 下仅约 2.6 TH/s（int8 张量核心被削减约 17 倍），请先更新驱动。**CMP 50HX 挖 Common Foundry
 （CMFD）表现良好：** 每卡约 13 FW/s、约 220 W（功耗限制 225 W，核心锁定 1410 MHz，显存不锁定；4× CMP 50HX 矿机，Aria 矿池），
 使用 `--auto-uv`（CMFD 调校，+225）约 13.2 FW/s、196–203 W（FW/W +8–11 %）；见第 13 节。CMFD 需要约 7 GB 空闲显存，6 GB 显卡
@@ -3938,16 +4282,16 @@ Turing（RTX 20 / GTX 16 / CMP 30HX–50HX，sm_75）自 1.5.3 起支持：与 R
 
 | 行 | 含义 |
 |---|---|
-| `FreeForGem 1.7.2 \| pool ... \| worker ... \| N GPU(s)` | 启动横幅 |
+| `FreeForGem 1.8.19 \| pool ... \| worker ... \| N GPU(s)` | 启动横幅 |
 | `[pearlgpu] search kernel: ...` | 已加载调优内核。`embedded search kernel could not be loaded (原因)` = 矿工报错退出（驱动低于 525 或显卡不受支持） |
 | `new job ... prepared in ...` | 新的矿池任务已就绪 |
 | `[ 120s] GPU0 ... \| total X TH/s \| hits ... \| user sub S acc A rej R \| fee sub ... acc ... rej ...` | 每 10 秒：每块显卡和总算力；你和抽水的已提交 / 已接受 / 已拒绝份额；抽水时段显示 `[DEVFEE]` 自 1.5.3 起每块显卡还显示功耗和能效，例如 `GPU0 49.906 (151 W, 0.330 TH/W)`，以及总计 `\| 151 W, 0.330 TH/W`（需要 NVML） |
 | `[DISCONNECTED]` | 与矿池断开；矿工会自动重连 |
 | `devfee: ...` | 抽水时段（第 10 节） |
 | `!! ...` | 警告或错误（GPU 工作线程停止、某个 hit 未提交） |
-| `auto-uv: GPU3 (...) RESULT: offset +285 at 1815 MHz ...` | 单张显卡调校 / 检查结束（1.7.2） |
+| `auto-uv: GPU3 (...) RESULT: offset +285 at 1815 MHz ...` | 单张显卡调校 / 检查结束（自 1.7.2 起） |
 | `faults: GPU3 (bus 04, RTX 3070) FAILED: Xid 13 ...` | 崩溃的显卡；矿工下调其偏移并自行重启（第 17 节） |
-| 黄色的 `auto-uv: ...` / `auto-lock: ...` 行，橙色为失败和回退 | 自动调优（1.8.0，所有币种；`--no-color` 关闭颜色） |
+| 黄色的 `auto-uv: ...` / `auto-lock: ...` 行，橙色为失败和回退 | 自动调优（自 1.8.0 起，所有币种；`--no-color` 关闭颜色） |
 | 状态行中的 `[LOCK NOT HELD: GPU2]` | 该卡的核心锁频在负载下保持不住；auto-uv 和 auto-lock 不再动这张卡（第 25 节） |
 | `[neb] [  60s] GPU0 ...` | `--split`（第 27 节）：某一组的行，组名在最前面，浅蓝色 |
 | `WARNING GPU1 (bus 05): FAULTY: ...` | NEB / Ting：10 分钟内在安全偏移下出错 3 次：该卡暂停 10 分钟，然后换一个新引擎（第 29 节） |
@@ -3957,9 +4301,9 @@ Turing（RTX 20 / GTX 16 / CMP 30HX–50HX，sm_75）自 1.5.3 起支持：与 R
 
 将结果与发布页面上的哈希比对。
 
-* Linux：`sha256sum freeforgem-1.8.16-linux-x86_64.tar.gz freeforgem-1.8.16_hiveos.tar.gz`
-* Windows：`certutil -hashfile freeforgem-1.8.16-windows-x64.zip SHA256` 或
-  `Get-FileHash freeforgem-1.8.16-windows-x64.zip -Algorithm SHA256`
+* Linux：`sha256sum freeforgem-1.8.19-linux-x86_64.tar.gz freeforgem-1.8.19_hiveos.tar.gz`
+* Windows：`certutil -hashfile freeforgem-1.8.19-windows-x64.zip SHA256` 或
+  `Get-FileHash freeforgem-1.8.19-windows-x64.zip -Algorithm SHA256`
 
 ### 10. 开发者抽水 — 1%
 
@@ -3970,11 +4314,13 @@ Turing（RTX 20 / GTX 16 / CMP 30HX–50HX，sm_75）自 1.5.3 起支持：与 R
 使用矿池列表（第 22 节）时，抽水连接会跟随你：时段开始时总是连到你当前所在的矿池。
 抽水是许可证的条件：不得移除、降低或重定向（见 [LICENSE](LICENSE) 第 3 条）。
 
-**所有币种（1.8.0）。** 每个币种的抽水都是 1 %，并且总是使用自己的连接，从不在你的会话里进行：Pearl 和 NOID：在你的矿池上的第二个
+**所有币种（自 1.8.0 起）。** 每个币种的抽水都是 1 %，并且总是使用自己的连接，从不在你的会话里进行：Pearl 和 NOID：在你的矿池上的第二个
 登录（见上文）；PROX：同样是你矿池上的第二个登录，proximamine 仅作后备（单机、suprnova、抽水登录被拒等；第 21 节）；CMFD：在引擎内部，每张卡每小时 36 秒（第 13 节）；NEB：每 100 分钟 60 秒，
 在你的矿池列表上，单机挖矿或通过网关挖矿时在公共 NEB 矿池上（矿工名 `ffg`，第 24 节）；Ting：每 100 分钟 60 秒，在
 crypto-connection.net 上（矿工名 `ffg`；不接该矿池的单机挖矿时，时段内节点出的块归开发者，第 26 节）。抽水连接在时段到来时尚未就绪，
 则在同一周期内每隔 5 分钟重试，最多 3 次。使用 `--split` 时，每一组按自己显卡的时间支付 1 %（第 27 节）。
+
+**模块币种和 CPU 矿工。** Tenrai（ffgtr）：1%。SASEUL（ffgs）：`--referrer` 填你自己的钱包时为 1%（此时开发者的那一分钟在 Kavatar SL Pool `sl.kasplay.online:3333` 上挖，该矿池无法连接时在你的矿池上挖）；填别人的钱包或不填 `--referrer`：2%（1% 给开发者 + 1% 推荐费），都在你的矿池上。CPU 矿工（ffg-cpu）：0%。
 
 ### 11. 故障排除
 
@@ -3988,7 +4334,7 @@ crypto-connection.net 上（矿工名 `ffg`；不接该矿池的单机挖矿时�
 | 大量被拒绝的份额 | 降低核心频率（第 7 节），检查散热 |
 | 几分钟后算力下降，任务管理器显示 *Video Encode* 负载 | 屏幕共享、录屏或直播（Discord 屏幕共享、OBS、NVIDIA App / 即时重放）在同一块 GPU 上运行并占用算力；请停止它，或在该程序中关闭硬件加速 |
 | HiveOS 提示 `Already installed` 且没有变化 | Installation URL 必须指向新版本 |
-| 多张显卡同时调校时 HiveOS 重启矿机（`sreboot fast`，负载平均值 ≥ max_la，4C/8T CPU 上为 28） | 升级到 1.7.2：调校期间 CPU 负载大幅降低（8 卡负载平均值约 2–3，此前 24+）；调校汇总在超过 2 × CPU 线程数时发出警告 |
+| 多张显卡同时调校时 HiveOS 重启矿机（`sreboot fast`，负载平均值 ≥ max_la，4C/8T CPU 上为 28） | 自 1.7.2 起已修复：调校期间 CPU 负载大幅降低（8 卡负载平均值约 2–3，此前 24+）；调校汇总在超过 2 × CPU 线程数时发出警告 |
 | Windows：窗口一闪而过 | 在 `cmd` 中运行 `start.bat` 查看信息；路径不得含空格和非英文字符 |
 | Windows：`.exe` 被 Defender / SmartScreen 拦截 | 点击"更多信息 → 仍要运行"，或将文件夹加入排除项；核对 SHA-256 |
 | 启动时出现 `WARNING GPU 0: no CUDA context yet (...)`（Pearl） | 上一个矿工还没有完全释放这张卡；自 1.8.0 起矿工会等待（最多 60 秒），而不是退出 |
@@ -4136,7 +4482,7 @@ set "UV_MAX="
 （`--uv-offset`：不改动该卡）。长度不对的列表会报错，不会自动补齐。显式指定的 `--uv-max` 按原值使用。2× RTX 2060 SUPER、
 3× RTX 3070 Laptop 加一块 CMP 40HX、只给 Turing 显卡设上限的示例：`--auto-uv --uv-max 225,225,-,-,-,150`。
 
-**GPU 频率控制（可选，基于 NVML；需要 root / 管理员权限，Windows 上可用 — 1.4.9 新增）。** `--lock-cclock N` 将核心频率锁定为 N MHz（类似 `nvidia-smi -lgc N,N`），`--lock-mclock N` 将显存频率锁定为 N MHz（类似 `-lmc`），`--moffset N` 设置显存频率偏移（MHz），可以为负数（需要驱动 555+）。每个选项可对所有 GPU 使用同一个值，也可按 `--devices` 顺序给出逗号分隔的列表（每个设备一个值）。设置在启动时应用，退出时（Ctrl-C / SIGTERM / 崩溃）自动撤销。**自 1.7.1 起，原有的锁频会被恢复而不是移除：** 在 HiveOS 上恢复超频配置中的锁频（*Lock Core Clock* / *Lock Memory Clock*，从 `/hive-config/nvidia-oc.conf` 读取）；其他系统上 NVML 无法读回锁频，可在 `FFG_RESTORE_CCLOCK` / `FFG_RESTORE_MCLOCK` 中指定（FreeForGemPear 的变量名 `FFGP_RESTORE_*` 同样有效；一个值或按显卡的列表，0 = 无锁频），否则与以前一样恢复为默认。日志：`core clock locked to 1500 MHz; lock before: 1470 MHz (HiveOS OC profile), put back on exit`，退出时 `core clock lock 1470 MHz put back`。崩溃或 `kill -9` 后，下次启动会做同样的恢复。Windows 上请在 `.bat` 文件中设置 `LOCK_CCLOCK`、`LOCK_MCLOCK`、`MOFFSET`。示例：`--lock-cclock 1500 --lock-mclock 810 --moffset -200`。 **RTX 30 提示（1.7.7）：** Pearl 在 RTX 30（Ampere）上，核心锁频约 1530 MHz 时每瓦效率最佳（相对 1560：速度 -1.9%，每瓦 +3.6%，RTX 3070 实测；1515 及以下为平台）。矿工只给出提示：RTX 30 未锁核心或高于 1530 时，启动日志有一行 `clocks: hint: ... try --lock-cclock 1530`，不会自动设置。使用 `--auto-uv` 时，新的锁频意味着单独调校（档案按核心锁频保存）。 挖矿一分钟后，矿工会在负载下检查每张已锁定显存频率的显卡的实际显存频率；若与锁定值不符，则输出一条黄色警告（例如 RTX 3070 上 `--lock-mclock 405`：显卡实际以 810 MHz 运行，这是负载下的最低值）；锁定本身不会被改动。
+**GPU 频率控制（可选，基于 NVML；需要 root / 管理员权限，Windows 上可用 — 1.4.9 新增）。** `--lock-cclock N` 将核心频率锁定为 N MHz（类似 `nvidia-smi -lgc N,N`），`--lock-mclock N` 将显存频率锁定为 N MHz（类似 `-lmc`），`--moffset N` 设置显存频率偏移（MHz），可以为负数（需要驱动 555+）。每个选项可对所有 GPU 使用同一个值，也可按 `--devices` 顺序给出逗号分隔的列表（每个设备一个值）。设置在启动时应用，退出时（Ctrl-C / SIGTERM / 崩溃）自动撤销。**自 1.7.1 起，原有的锁频会被恢复而不是移除：** 在 HiveOS 上恢复超频配置中的锁频（*Lock Core Clock* / *Lock Memory Clock*，从 `/hive-config/nvidia-oc.conf` 读取）；其他系统上 NVML 无法读回锁频，可在 `FFG_RESTORE_CCLOCK` / `FFG_RESTORE_MCLOCK` 中指定（FreeForGemPear 的变量名 `FFGP_RESTORE_*` 同样有效；一个值或按显卡的列表，0 = 无锁频），否则与以前一样恢复为默认。日志：`core clock locked to 1500 MHz; lock before: 1470 MHz (HiveOS OC profile), put back on exit`，退出时 `core clock lock 1470 MHz put back`。崩溃或 `kill -9` 后，下次启动会做同样的恢复。Windows 上请在 `.bat` 文件中设置 `LOCK_CCLOCK`、`LOCK_MCLOCK`、`MOFFSET`。示例：`--lock-cclock 1500 --lock-mclock 810 --moffset -200`。 **RTX 30 提示（自 1.7.7 起）：** Pearl 在 RTX 30（Ampere）上，核心锁频约 1530 MHz 时每瓦效率最佳（相对 1560：速度 -1.9%，每瓦 +3.6%，RTX 3070 实测；1515 及以下为平台）。矿工只给出提示：RTX 30 未锁核心或高于 1530 时，启动日志有一行 `clocks: hint: ... try --lock-cclock 1530`，不会自动设置。使用 `--auto-uv` 时，新的锁频意味着单独调校（档案按核心锁频保存）。 挖矿一分钟后，矿工会在负载下检查每张已锁定显存频率的显卡的实际显存频率；若与锁定值不符，则输出一条黄色警告（例如 RTX 3070 上 `--lock-mclock 405`：显卡实际以 810 MHz 运行，这是负载下的最低值）；锁定本身不会被改动。
 
 文件默认位置：程序旁边（Windows：矿工文件夹）；HiveOS 上为 `/hive-config/freeforgem`（矿工更新和重启后仍保留）。
 **重置：** `freeforgem --uv-reset`（或删除 `uv.json`）。
@@ -4228,7 +4574,7 @@ HiveOS 按卡显示 FW/s；矿机首次启动会下载模型（请查看矿工�
 
 **CMFD 的 `--auto-uv`（NVIDIA）。** 使用 `--auto-uv`（HiveOS：*Extra config arguments*；Windows：`start-cmfd.bat` 中
 `AUTO_UV=1`，以管理员身份运行）时，矿工会**专门为 CMFD** 寻找降压偏移，与 Pearl 的结果分开保存。模型准备好之后、引擎启动之前，
-每张卡都在真实的 CMFD 模型上调校：核心偏移从 `--uv-min`（自 1.8.1 起默认接近预期结果；以前为 0 之上一步）升到 `--uv-max`（自 1.8.1 起默认为驱动范围，
+每张卡都在真实的 CMFD 模型上调校：核心偏移从 `--uv-min`（自 1.8.1 起默认约 +90，Turing +60；以前为 0 之上一步）升到 `--uv-max`（自 1.8.1 起默认为驱动范围，
 矿工没有自己的上限；第 12 节），每一步都与默认设置**逐位**比对，并运行 Common Foundry 1.0.16 官方测试向量；
 结果留出安全余量（`--uv-keep-last` 保留最后成功的一步），并用更长的检查确认。结果保存在 `uv.json`（`cmfd` 部分，按显卡 UUID，
 含驱动与引擎版本），之后的启动直接应用（若上次验证早于 `--uv-reval-hours`，先做快速检查）。挖矿期间，已调优显卡上出现引擎
@@ -4375,8 +4721,8 @@ RTX 3070，显存 810 MHz，功耗上限 135 W，每个点 60 秒：
 | speed 1650 | 369.5 | 881 | 0.419 |
 | speed 1750 | 393.0 | 1014 | 0.388 |
 
-¹ 1.7.2 正式版（2026-10-27）；其余各行：eff 为 1.7.2-beta2（10-26），speed 为 1.7.2-beta4（10-27），同一矿机、同样设置。
-1.7.2 的调优在 eff 1300 达到 +150..+240（之前为 +120..+150）。
+¹ 实测于 1.7.2 正式版（2026-10-27）；其余 eff 行实测于 1.7.2-beta2（10-26），speed 行实测于 1.7.2-beta4（10-27），同一矿机、同样设置。
+自 1.7.2 起调优在 eff 1300 达到 +150..+240（之前为 +120..+150）。
 
 推荐 **eff 1300** 以获得最佳 MH/W（0.491）。eff 1400 仅多 +8 % MH/s，功耗却多 +16 %。**speed 1500** 用于更高算力：比 eff 1300
 多 +31 % MH/s，功耗多 +36 %（0.473 MH/W，效率约低 4 %）。
@@ -4417,7 +4763,7 @@ RTX 4070 Ti：机主为 Pearl 设置的 +300 会让 NOID 崩溃）。因此：
 **日志（NOID）**
 
 ```
-FreeForGem 1.7.2 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
+FreeForGem 1.8.19 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
 [noid-pool:user] subscribed: parano1d-stratum-v1, nonce_bits 64, session namespace 24e67d0000000200
 new job 46f6...0000 [user] height 239348 (share target 0000003fffffffff.., expires in 262s)
 [  60s] GPU0 34.700 (73 W, 0.474 MH/W) | total 34.700 MH/s, 73 W, 0.474 MH/W | hits 412 (bad 0, stale 0) | user sub 3 acc 3 rej 0 (stale 0, skipped 0) | fee sub 0 acc 0 rej 0
@@ -4466,7 +4812,7 @@ auto-uv (noid): GPU0: wrong GPU results at offset +280 (CPU check of a hit / wat
 
 **原因。** 降压边缘随核心频率移动：在 1410 MHz 验证的偏移在 1805 MHz 下并不安全。在一台 8x RTX 3070 的 HiveOS 矿机上，另一个挖矿
 程序留下了 1400 MHz 锁频，auto-uv 在此找到 +450 及以上的偏移；HiveOS 的 1805 MHz 锁频恢复后，这些偏移被"不经启动检查直接应用"，导致
-illegal memory access、Xid 13/43 与重启循环。1.7.2 的改动：
+illegal memory access、Xid 13/43 与重启循环。自 1.7.2 起：
 
 **每个锁频一个配置。** auto-uv 按显卡、币种 / NOID 模式与核心锁频分别保存结果（`uv.json` 的 `profiles`、`noid`、`cmfd_profiles`；
 矿工设置显存锁频时其也属于键，如 `1805/mem810`）：
@@ -4482,13 +4828,13 @@ illegal memory access、Xid 13/43 与重启循环。1.7.2 的改动：
 * 挖矿中同一偏移下负载频率上升（锁频被提高）时恢复您的偏移并重新按频率选择配置。
 
 **调优期间继续挖矿。** 1.7.2 之前所有显卡都要等最慢的调优结束才开始挖矿。现在挖矿立即开始；每张卡的检查与调优在后台进行，显卡照常挖矿。自 1.8.1 起，所有币种中正在检查或调校的那块卡也继续挖矿，
-只是算力略低（第 30 节）；1.7.2–1.8.0 中只有该卡暂停。检查的内存队列（"waits its turn for a check"）期间，等待的显卡继续挖矿。
+只是算力略低（第 30 节）；自 1.7.2 起至 1.8.0 只有该卡暂停。检查的内存队列（"waits its turn for a check"）期间，等待的显卡继续挖矿。
 
 **您的偏移。** 在 HiveOS 上，退出时恢复的是该卡 OC 配置的 *Core Clock* 值（`/hive-config/nvidia-oc.conf`），而不是启动时卡上残留
 的值（曾在矿机上出现：另一个挖矿程序退出时恢复被中断而留下 +325，而配置为 +275）；启动时此类残留会被替换为配置值。在当前频率下验证过且低于您的偏移的结果会**代替您的偏移使用**，绝不在未检查的情况下保留。若调优的起始偏移本身失败，会寻找
 能通过的更低偏移并保存为配置。若对所有显卡使用单一 `--lock-cclock` 值替换 HiveOS 的逐卡锁频，日志会给出 `WARNING`。
 
-**调优起点（1.7.2）。** RTX 3070 / 3070 Ti / 3060 Ti（NOID 还包括 RTX 3080/3090）按核心锁频（`--lock-cclock`，否则取 HiveOS 配置的锁频）从预期边缘附近开始搜索，
+**调优起点（自 1.7.2 起）。** RTX 3070 / 3070 Ti / 3060 Ti（NOID 还包括 RTX 3080/3090）按核心锁频（`--lock-cclock`，否则取 HiveOS 配置的锁频）从预期边缘附近开始搜索，
 因此步数更少；首次失败或某一步不再降低功耗时停止上升。`--uv-min N` 覆盖起点。
 
 **进度与颜色。** 调优中的卡在统计行数字后显示状态（`GPU3 0.000 [tuning +240 (step 3/10)]`），并立即及约每分钟输出汇总行（`auto-uv: tuning 8 GPU(s) (...), ~6 min left; ...`）；每次调优以
@@ -4514,7 +4860,7 @@ illegal memory access、Xid 13/43 与重启循环。1.7.2 的改动：
 
 日志会说明原因：`idle: the PC is in use (chrome.exe uses 20 % GPU): mining paused` / `idle: idle for 5 min: full load`，每 10 秒的行以
 `[PAUSED: PC in use]` 或 `[LIGHT 30 %: PC in use]` 结尾。开发者抽水只按挖矿时间计算（暂停时停止计时）。矿工必须在用户自己的会话中运行：start.bat 或该用户“登录时”的计划任务，
-不能是服务或“不管用户是否登录都运行”的任务（在那里该模式会拒绝启动）。1.7.6 起支持 Pearl、NOID 和 CMFD（1.7.5 仅支持 Pearl）。NOID：`pause` 和 `light:PCT` 与 Pearl 相同。CMFD：引擎是没有轻负载的外部程序，所以 `light` 同样暂停：电脑被使用时引擎停止（重新启动时重新加载模型），您的频率和偏移回到显卡上，调校出的偏移随引擎一起恢复；其开发者抽水按引擎自己的挖矿时间计算。在 Linux / HiveOS 上 `--idle` 被忽略。
+不能是服务或“不管用户是否登录都运行”的任务（在那里该模式会拒绝启动）。1.7.6 起支持 Pearl、NOID 和 CMFD（1.7.5 之前仅支持 Pearl）。NOID：`pause` 和 `light:PCT` 与 Pearl 相同。CMFD：引擎是没有轻负载的外部程序，所以 `light` 同样暂停：电脑被使用时引擎停止（重新启动时重新加载模型），您的频率和偏移回到显卡上，调校出的偏移随引擎一起恢复；其开发者抽水按引擎自己的挖矿时间计算。在 Linux / HiveOS 上 `--idle` 被忽略。
 
 ---
 
@@ -4562,7 +4908,7 @@ NVIDIA CMP 挖矿卡（CMP 50HX 等）在官方驱动下只能发挥很小一部
 | 字段 | proximamine | InnovLab | 单机（自己的节点） |
 |---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | 同左 | 同左 |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | 同左 | 同左 |
 | Hash algorithm | 保持 `----`（HiveOS 列表中没有 `proxima`） | 同左 | 同左 |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%`（WAL = holder id） | `%WORKER_NAME%` |
 | Pool URL | `stratum+ssl://pool.proximamine.com:3334` | `innov+tls://eu3.innovlab.cc:19701`（或 `global.`、`us3.`、`hk.innovlab.cc:19701`） | `http://节点IP:端口`（节点的 `mine.seeker.listen`） |
@@ -4578,7 +4924,7 @@ NVIDIA CMP 挖矿卡（CMP 50HX 等）在官方驱动下只能发挥很小一部
 
 | GPU | `--lock-cclock` | 实测（显存为最低频率，每个测试点 0 个错误哈希） |
 |---|---|---|
-| RTX 3070 | `1500` | 2.66 GH/s，87 W，0.031 GH/W（1.7.8 最终版，auto-lock 运行，`--uv-offset 120`）。锁频越高效率越低：1700 为 3.03 GH/s、111 W、0.027 GH/W；1900 为 3.37 GH/s、160 W、0.021 GH/W |
+| RTX 3070 | `1500` | 2.66 GH/s，87 W，0.031 GH/W（实测于 1.7.8 最终版，auto-lock 运行，`--uv-offset 120`）。锁频越高效率越低：1700 为 3.03 GH/s、111 W、0.027 GH/W；1900 为 3.37 GH/s、160 W、0.021 GH/W |
 | RTX 3070 Laptop | `1500` | +270：2.23 GH/s，53 W，0.042 GH/W（1650 +270 为 0.040，1800 +270 为 0.033 GH/W）；功耗为笔记本驱动报告的值（仅 GPU） |
 | RTX 3080 Ti | `1500` | +210：4.40 GH/s，147 W，0.030 GH/W（在 1500 时偏移不会降低功耗：电压已处于最低）。追求速度可用 `1800`、+270：5.28 GH/s，201 W，0.026 GH/W |
 | RTX 4070 Ti | `2450` | +270：5.47 GH/s，142 W，0.0385 GH/W：算力比 1800 高 37 %（4.00 GH/s，102 W，0.039 GH/W），效率几乎相同。在 Ada 上效率几乎与锁频无关（1500 +270 为 0.038，1650 为 0.037，2200 为 0.037 GH/W） |
@@ -4717,7 +5063,7 @@ FreeForGem 使用自己的名称（`FreeForGem/<版本>`），不会冒充其他
   只有收益提高超过 `--auto-lock-hysteresis`（3 %）才切换，日志写明数字。切换时矿工在新锁频下重启（几秒无算力，日志原样输出）。
 - **隐私：** 不用 goal profit 时，矿工只连接你的矿池（以及除非 `--no-update-check`，每 12 小时访问一次 github.com 检查新版本）。
   使用 goal profit 时，矿工在启动时和每 `--auto-lock-reprice-hours` 向上述行情及网络 API（Pearl: LuckyPool `api/stats`，PROX: InnovLab
-  `proxima/v1/stats`）发送**普通 HTTPS GET 请求**，只包含公共行情 URL、`Host` 和 `User-Agent: FreeForGem/1.7.8`，不含钱包、矿工名、矿池、
+  `proxima/v1/stats`）发送**普通 HTTPS GET 请求**，只包含公共行情 URL、`Host` 和 `User-Agent: FreeForGem/1.8.19`，不含钱包、矿工名、矿池、
   算力等任何你的数据，无 cookie，无 POST。服务器当然能看到你的 IP。`--coin-price X` 关闭行情请求；PROX 的网络 API 仍会访问。
 
 ### 24. NEB (Neural Engine Byte)，1.8.0 新增
@@ -4749,13 +5095,13 @@ NEB（nebhash v2）由 FreeForGem 的 NEB 模块挖掘，该模块就是并入 F
   例如 HiveOS 设置的）。**默认关闭：** FreeForGem 用核心锁频和偏移来控制功耗。数值会被限制在显卡允许的范围内；退出时恢复原来的
   限制（崩溃后在下次启动时恢复）；挖矿中被超频应用改掉会被改回（每张卡每小时最多 4 次）。auto-uv 在该限制生效的情况下测量。
 - **每张显卡一个引擎进程。** 一张卡上的 CUDA 故障（Xid 31/43）只会在几秒内重启这张卡，其他卡继续挖矿。`--single-process`
-  让所有显卡在矿工进程内运行（与 1.0.11 之前的 FFGN 相同）。Pearl、NOID、CMFD 和 PROX 在 1.8.0 中仍为单进程。
+  让所有显卡在矿工进程内运行（与 1.0.11 之前的 FFGN 相同）。Pearl、NOID、CMFD 和 PROX 仍为单进程。
 - **每个 nonce** 发送前都会在 CPU 上重新核对；`--self-test` 检查引擎（90 项检查）。
 - **auto-uv / auto-lock** 在 NEB 上与 FFGN 相同（挖矿中调优）。FFGN 保存的 NEB 配置（`/hive-config/ffgn/uv.json`，
   或本目录旁的 `ffgn*` 文件夹）在第一次启动 NEB 时被接管，不会重新调优。
 - **开发者抽水** 1 %：每 100 分钟一个 60 秒时段，总是使用自己的连接（从不在你的会话中做第二个登录）：在矿池挖矿时用你的矿池列表，
   单机或通过网关挖矿时用公共 NEB 矿池；矿工名 `ffg`。连接在时段到来时尚未就绪则最多重试 3 次。
-- 1.8.0 没有 Pearl 与 NEB 之间的按收益切换（NEB 不接受 `--auto-lock-goal profit`）。
+- 目前没有 Pearl 与 NEB 之间的按收益切换（NEB 不接受 `--auto-lock-goal profit`）。
 
 **HiveOS 飞行表。** 币种 `NEB`（列表中没有就添加为自定义币种），钱包 `neb1...`，矿池 *Configure in miner*，矿工 *Custom* →
 *Setup Miner Config*：
@@ -4763,7 +5109,7 @@ NEB（nebhash v2）由 FreeForGem 的 NEB 模块挖掘，该模块就是并入 F
 | 字段 | Suprnova | 你的网关 |
 |---|---|---|
 | Miner name | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.16/freeforgem-1.8.16_hiveos.tar.gz` | 同左 |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | 同左 |
 | Hash algorithm | `nebhash` | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%`（区块奖励归节点的 `--miner-lock`） |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804`（带备用：`stratum+tcp://neb.suprnova.cc:7804,stratum+tcp://neb.suprnova.cc:7805`） | `neb://网关IP:3442` |
@@ -4780,7 +5126,7 @@ NEB（nebhash v2）由 FreeForGem 的 NEB 模块挖掘，该模块就是并入 F
 **日志行：** `[  60s] GPU0 165.0 (118 W, 1.40 MA/W) | total 165.0 MA/s, 118 W, 1.40 MA/W | found 3 (bad 0) | user sub 3 acc 3 rej 0 (stale 0) | ...`。
 自检：`--algo neb --self-test`，`--algo neb --hash-bench 30`，`--algo neb --pool-check --pool ...`。
 
-**一次实测**（1.8.0 测试版运行 4 分钟，RTX 3070，Suprnova，核心锁频 1680 MHz，偏移 +210，`--table-mclock 810`）：约 165 MA/s，
+**一次实测**（运行 4 分钟，实测于 1.8.0，RTX 3070，Suprnova，核心锁频 1680 MHz，偏移 +210，`--table-mclock 810`）：约 165 MA/s，
 118 W，**1.40 MA/W**，27 个份额全部被接受。NEB 速率随每个区块的模型变化，因此比较设置时要看几个小时，
 而不是几分钟。
 
@@ -4951,7 +5297,7 @@ NEB，GPU2 和 GPU3 在 Kryptex 上挖 Pearl：
 | 字段 | 值 |
 |---|---|
 | Coin、Wallet | `NEB`，你的 `neb1...` 钱包 |
-| Miner | *Custom* `freeforgem`，1.8.0 的 Installation URL |
+| Miner | *Custom* `freeforgem`，本版本的 Installation URL |
 | Hash algorithm | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` |
@@ -4963,11 +5309,11 @@ NEB，GPU2 和 GPU3 在 Kryptex 上挖 Pearl：
 
 HiveOS 面板显示：显卡最多的组的算法和总算力（显卡数相同的组中取 `--split` 里的第一个）；每张卡显示自己的速率；若各币种单位不同，每张卡以其“每秒次数”
 给出（NEB 为尝试次数/秒，Pearl 为哈希/秒），因此不要在不同币种之间比较这些数字；已接受和已拒绝的份额为所有组之和；版本列列出每个组
-及其能效，例如 `1.8.1 split: neb 1.40 MA/W + pearl 0.61 TH/W`。HiveOS 中每个组一个 `freeforgem` 进程（NEB / Ting 还会每卡一个）。
+及其能效，例如 `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`。HiveOS 中每个组一个 `freeforgem` 进程（NEB / Ting 还会每卡一个）。
 已在一台 4 卡 HiveOS 矿机上测试（2 张 NEB + 2 张 Pearl）：一张 NEB 卡在 auto-uv 某一步卡住时，只有这张卡的引擎重启，其他三张卡继续挖矿。
 分步说明：[HIVEOS.md](HIVEOS.md)。
 
-1.8.0 尚未包含：按显卡系列的 `--split auto` 以及组内按收益切换（下一个版本）。
+尚未包含：按显卡系列的 `--split auto` 以及组内按收益切换（下一个版本）。
 
 ### 28. 任意长度的按卡列表，1.8.0 新增
 
@@ -5016,7 +5362,7 @@ Xid 79（显卡从总线上掉了）或 NVML 再也看不到的显卡：这样�
 `--single-process` 时只记录日志。矿机上推荐 `10`。
 
 **每张显卡一个引擎进程**（NEB、Ting）：一张卡上的 CUDA 故障（Xid 31 / 43，非法显存访问）只会在几秒内重启这张卡的引擎，其他卡继续
-挖矿。Pearl、NOID 和 PROX 在 1.8.0 中仍为所有显卡一个进程；CMFD 的引擎保持原样。
+挖矿。Pearl、NOID 和 PROX 仍为所有显卡一个进程；CMFD 的引擎保持原样。
 
 **Pearl：启动时的 CUDA 上下文。** 另一个程序刚释放显卡后，驱动可能在几秒内拒绝创建新上下文（`cudaSetDevice: out of memory`）。
 自 1.8.0 起 Pearl 会等待（每 5 秒一次，最多 60 秒，一行 WARNING），而不是结束运行。
@@ -5032,171 +5378,269 @@ Xid 79（显卡从总线上掉了）或 NVML 再也看不到的显卡：这样�
 整个调校期间份额都会提交到矿池，矿池始终能看到该矿工。调校时间比 1.8.0 缩短数倍，所有显卡同时调校，每一步仍然逐位检查；结果错误则回退。
 以下数字在我们的矿机（RTX 3070）上实测，请理解为“约”。
 
-![PROX 上的 auto-uv：四块卡同时调校并继续挖矿](docs/img/ffg181-autouv-prox-tuning.png)
+![PROX 上的 auto-uv：四块卡同时调校，每一步都在显卡挖矿时检查](docs/img/ffg181-autouv-prox-tuning.png)
 
 | 币种（RTX 3070） | 4 卡矿机从头调校 | 调校带来的收益 |
 |---|---|---|
-| NOID | 8.5–9.5 分钟（1.8.0：约 25 分钟） | 每瓦 +5…+9 % |
-| PROX | 4.5–5 分钟（1.8.0：约 16 分钟） | 每瓦 +2…+8 % |
+| NOID | 8.5–9.5 分钟（1.8.0 时：约 25 分钟） | 每瓦 +5…+9 % |
+| PROX | 4.5–5 分钟（1.8.0 时：约 16 分钟） | 每瓦 +2…+8 % |
 | Ting | 6–8.5 分钟 | 每瓦 +15…+17 % |
 | CMFD | 约 10–18 分钟 | 每瓦 +17…+20 % |
 | NEB | 1.5–2 分钟 | 每卡 −9…−10 W |
 | Pearl，8 卡，锁频 1680 | 8 块同时 | 同样 601 TH/s 下 0.660 → 0.677 TH/W（整机 −72 W，−7.8 %） |
 
-- **调校期间继续挖矿。** 1.8.1 之前，每个调校步骤都会停止该卡的挖矿（Pearl 最长约 14 分钟没有算力，矿池看不到该矿工）。现在显卡一直在挖矿；
-  只有在检查某一步时算力略低，之后恢复满速。Pearl 的预热也在挖矿。
-- **所有显卡同时调校。** 同时调校的显卡数量以矿机空闲内存为限，通常是全部。整台矿机出问题后（显卡掉出总线、所有显卡停顿），矿工会变得谨慎，
-  一次只调一块，并为该矿机记住。`--uv-parallel N` 手动设置数量；`--uv-parallel-reset` 清除这种谨慎。
-- **起点更近。** 搜索从接近预期结果的位置开始，而不是从 0 开始。`--uv-min N` 可手动设置起点。
-- **没有内置上限。** 只要能节省功耗，偏移就继续爬升；上限是显卡驱动的范围或你自己的 `--uv-max N`。矿工旧的按卡上限已取消；停在旧上限的已保存
-  结果会在下次启动时继续爬升。
-- **失败不必从头再来。** 某一步失败或挖矿中崩溃后，显卡从失败偏移再降 2 步继续（不高于最后确认的偏移），并保留已通过的步骤。每一步后都保存进度，
-  调校中途停止不会丢失任何东西。
-- **故障按币种计数。** 反复崩溃的显卡会暂时退出挖矿；屏幕显示 `OUT 14m`（剩余分钟数），显卡会自行恢复。在一个币种上被排除的显卡仍可挖另一个币种。
-  你主动进行的启动（重启矿工、新的飞行表、正常停止后重启机器）会给显卡新的机会。
-- **防止无休止调校和反复重启**（所有币种）：一块卡反复失败会关闭其 auto-uv 24 小时（该卡以最后确认的偏移挖矿）；调校期间矿机反复重启会暂停调校，
-  直到 `--uv-unpause` / `--uv-reset-all` 或新版本；未完成的调校在下次启动时继续。只计真正的失败：调校边缘的故障不计。这些状态显示在屏幕、
-  统计行、API 和 HiveOS 中：`[AUTO-UV GPU3 OFF 24h]`、`[AUTO-UV PAUSED]`、`[AUTO-UV NOT CALM]`。
-- **Turing（RTX 20xx、GTX 16xx、CMP HX），所有币种：**结果在挖矿负载上确认更长时间才算数；不久后再次崩溃的显卡会立即回到其稳定偏移，
-  不再一次次降低。旧版本调校的 Turing 配置会进行一次这种较长的检查。
-- **Pearl，仅更换矿工内核**（驱动和锁频不变）：已保存的结果只做简短检查，显卡立即开始挖矿。
+- **调校期间继续挖矿。** 1.8.1 之前，每个调校步骤都会停止该卡的挖矿（Pearl：最长约 14 分钟没有算力，矿池丢失该矿工）。现在每一步显卡都在挖矿；
+  只有在检查某一步时算力略低（NOID 约为一半：在那里选择了更短的调校而不是调校期间的算力），之后恢复满速。Pearl 的预热也在挖矿。
+- **所有显卡同时调校。** 调校从一开始就同时处理矿机空闲内存允许的数量，通常是全部显卡。只有在整台矿机出问题之后（显卡从总线掉线、检查卡死、
+  所有显卡停滞、正在挖矿的显卡算出错误结果），才改为每次 1 块，并且矿机会记住这种谨慎状态。显卡在其自身调校边缘出现的故障不算这类问题。
+  `--uv-parallel N` 手动设置数量；`--uv-parallel-reset` 清除这种谨慎状态。
+- **起点更短。** 搜索从约 +90（Turing：+60）开始，而不是从 0 开始，先大步爬升，只在边缘附近细调。`--uv-min N` 可手动设置起点。
+- **没有内置上限。** 只要每一步都能降低功耗，偏移就继续爬升；在功耗不再下降或首次检查失败处停止。上限是显卡驱动的范围（例如 +1000）或你自己的
+  `--uv-max N`。矿工以前按显卡类型设定的上限已取消；停在旧上限处的已保存结果，会在下次启动时从那里继续爬升。
+- **失败之后：“失败偏移 − 2 步”。** 某一步失败（Xid、错误结果、引擎崩溃）并不意味着从头开始：显卡在失败偏移以下 2 步处继续，并保留已通过的步骤。
+  挖矿中崩溃也一样：下次启动时直接把显卡放在崩溃偏移以下 2 步（绝不高于最后一次确认的偏移），做简短检查后开始挖矿。每一步之后都会保存进度，
+  因此调校中途停止不会丢失任何东西。
+- **故障按币种计数。** 反复崩溃的显卡会暂时退出挖矿；表格和统计行显示 `OUT 14m`（剩余分钟数），而不是 DEAD：显卡会自行回来。计数和退出时间
+  按每个币种分别保存（在 NEB 上被排除的显卡可以挖 Pearl）。你主动进行的启动（重启矿工、新的飞行表、正常停止后重启机器）会给显卡新的机会；
+  故障后矿工的重启，或由该卡引起的重启循环，则不会。
+- **防止无休止调校和反复重启的保护机制**（所有币种）：同一块卡连续失败 3 次，该卡的 auto-uv 关闭 24 小时（显卡在最后一次确认的偏移上挖矿）；
+  一小时内在调校期间矿机重启 2 次，调校暂停，直到 `--uv-unpause` / `--uv-reset-all` 或新版本；每块卡和每次启动都有时间预算，未完成的调校在下次
+  启动时从保存的步骤继续。显卡在其自身调校边缘发生的重启不计入。这些状态显示在表格、统计行、API 和 HiveOS 中：`[AUTO-UV GPU3 OFF 24h]`、
+  `[AUTO-UV PAUSED]`、`[AUTO-UV NOT CALM]`。
+- **Pearl，仅更换矿工内核**（驱动和锁频不变）：已保存的结果只做约 30 秒的简短检查，显卡立即开始挖矿。
 - **每个结果都会说明耗时**（`RESULT ... tuning took 1 min 58 s, 6 checks`）；表格的 RIG 行显示整台矿机的节省和调校时间（`-8.5% in 1m 32s`）。
+- **Turing（RTX 20xx、GTX 16xx、CMP 30HX/40HX/50HX），所有币种。** 找到的结果要在挖矿负载上确认至少 5 分钟才算数（OFFSET 中
+  `✓ confirm` 显示更久）。30 分钟内挖矿时第二次崩溃，显卡立即回到其稳定偏移（或爬升开始时的偏移），不再一次次回退 2 步；上次崩溃的时间
+  在重启之间会被记住。1.8.1 之前调校的 Turing 配置会在挖矿负载上保持 5 分钟一次（OFFSET 显示 `▸ check`）：顺利保持后会被标记
+  （状态目录中的 `turing-held.json`），以后不再保持；保持期间出故障则按该币种的常规规则处理。
+- **“24 小时”保护只计真正的失败：**启动时发现的失败，只有在该卡已确认的偏移或更低时才计入；高于它的是调校的边缘，不会关闭 auto-uv。
+- **没有 Xid 而失败的一步**（Windows：引擎退出）会让显卡在该步之下重启，而不是在驱动的偏移上；故障后的确认直接使用该卡上限以下的偏移
+  （Ting、NEB），不再有几分钟的 “no verdict”。
 
-![Ting 上的 auto-uv：两块卡在 +360 的一步失败，它们在低 2 步处继续挖矿](docs/img/ffg181-autouv-ting-failed.png)
+![Ting 上的 auto-uv：两块卡在 +360 的一步失败；它们在低 2 步处继续挖矿](docs/img/ffg181-autouv-ting-failed.png)
 
-**一次性参数。** `--uv-reset`、`--uv-reset-all`、`--uv-unpause`（同 `--uv-parallel-reset`）和 `--auto-lock-reset` **只在你主动启动时生效一次**：
-重启矿工或停止 + 启动、新的飞行表、手动启动、正常停止后重启机器。故障后的重启会跳过它们，因此崩溃不会抹掉进度。只为一次启动加上这些参数，
-之后从飞行表中删掉：留在飞行表中的 `--uv-reset` 会在你每次重启时从头调校，**`--uv-unpause` 绝不要留在飞行表中**：它会在每次启动时解除重启保护。
+**一次性参数。** `--uv-reset`、`--uv-reset-all`、`--uv-unpause`（与 `--uv-parallel-reset` 相同）和 `--auto-lock-reset`
+**只在你主动进行的启动时生效一次**：重启矿工或停止 + 启动、新的飞行表、手动启动、正常停止后重启机器。故障后的重启（矿工自身、start.ps1、
+HiveOS 的重启）会跳过它们，因此一次崩溃不会抹掉调校进度（日志：`--uv-reset --uv-parallel-reset left out of this restart: they act once, at a start you make`）。
+`--uv-reset` 还会清除矿机“每次 1 块显卡”的谨慎状态，并重新开始计算调校时间。这些参数加上用一次，之后从飞行表中删除：留在飞行表中的
+`--uv-reset` 会在你每次主动重启时从头调校，并且**绝不要把 `--uv-unpause` 留在飞行表中**：它会在每次启动时解除重启保护。
 
-CMFD：效率以 FW/W 表示。
+`FFG_UV_CHILD=1` 恢复旧方式（每一步都停止该卡的挖矿），仅用于诊断。CMFD：效率以 FW/W 表示。
 
 ### 31. 屏幕：显卡表格，1.8.1 新增
 
-在终端中（HiveOS 矿工屏幕、Windows 控制台或 Windows Terminal、Linux shell），矿工不再滚动日志，而是显示一张原地刷新的表格。
-**日志本身不变：**日志文件、`tee`、HiveOS 的 `miner log` 和 h-stats.sh 仍然得到与以前完全相同的每一行。
+在终端中（HiveOS 矿工屏幕、Windows 控制台或 Windows Terminal、Linux shell），矿工显示一张原地刷新的表格，而不是滚动的日志。
+**日志本身不变：**日志文件、`tee`、HiveOS 的 `miner log` 和 h-stats.sh 仍然逐行得到与以前完全相同的内容。
 
-![FreeForGem 1.8.1 挖 NEB，4× RTX 3070，启动后几秒](docs/img/ffg181-screen-neb.png)
+![实测于 1.8.1：FreeForGem 挖 NEB，4× RTX 3070，启动后几秒钟](docs/img/ffg181-screen-neb.png)
 
 **模式**
 
-- `--ui auto`（默认）：有人在看终端时显示表格，否则显示普通日志行。
-- `--ui table`：即使 auto 不画表格也显示表格；`--ui lines`：旧的逐行日志。
-- `--ui ascii` / `--ui unicode`（或 `FFG_UI_ASCII=1`）：用 `+ - |` 或 Unicode 线条画框。终端显示奇怪字母而不是线条时用 `ascii`。
-- `--no-color`（或 `NO_COLOR=1`）：不着色；状态通过标记识别。
-- `--ui-demo [COIN] [SECS]`：用虚构矿机显示表格，不触碰显卡和矿池（COIN：pearl、noid、prox、ting、cmfd、neb、split），用于查看样式和颜色。
-- `--ui-dump N`：每第 N 帧同时写入 `ffg-ui-frames.txt`（附在错误报告中）。
+- `--ui auto`（默认）：有人在看终端时显示表格，否则输出普通行。
+- `--ui table`：即使 auto 不会绘制表格的地方也显示表格；`--ui lines`：旧的逐行日志。
+- `--ui ascii` / `--ui unicode`（或 `FFG_UI_ASCII=1`）：用 `+ - |` 或 Unicode 线条绘制边框。终端显示奇怪字母而不是线条时，请用 `ascii`。
+- `--no-color`（或 `NO_COLOR=1`）：不着色；状态通过标记来识别。
+- `--ui-demo [COIN] [SECS]`：用虚构的矿机显示表格，不触碰任何 GPU 和矿池（COIN：pearl、noid、prox、ting、cmfd、neb、split）：用于查看外观和颜色。
+- `--ui-dump N`：每第 N 帧同时写入 `ffg-ui-frames.txt`（用于附在错误报告中）。
 
 **表头**
 
 | 行 | 显示内容 |
 |---|---|
-| 第一行 | 版本（蓝色条）、币种（紫色）及其算法；右侧 `up` 为矿工运行时间 |
-| `pool` | 矿池和矿工名（矿工名为绿色）；使用 `--split` 时每组各自显示 |
-| `net` | 视币种而定：区块高度、任务 id 和存在时间（`job 3440026a 8s`）、份额难度（`share d 1.50G`；矿池把它降得远低于正常值时为黄色）以及同一单位的全网难度（`net d 442T`）、数据集或模型（NEB `data slot 0 Kepler`，模型有自己的颜色）、到矿池的 ping、丢弃的过期份额（矿池已取消任务的份额；不是拒绝）、单独挖矿找到的区块 |
-| `mode` | 先是币种的算法（`pearlhash`、NOID `Poseidon2b eff` / `Poseidon2b speed`、PROX `BLAKE2b txid`、Ting `SHA-256`、CMFD `ForgeMatrix V4, FreeForgeMiner x.y.z`、NEB `nebhash v2`；`--split` 时按组），然后是币种模式、auto-uv、核心和显存锁频 |
-| `args` | 你给出的参数：选项名青色，值白色。机密以 `***` 隐藏（`--password`、HiveOS 令牌、矿池机密）。长行按词换行 |
-| `!` | 重要事件（警告、故障、拒绝、`clocks:`），最多 5 条，最新的在上面，每条有自己的“ago”计时，完整显示。它们占据固定的行区域，因此表格不会跳动 |
-| `!!` | 实时警报，持续到情况解除：`REBOOT NEEDED`（Xid 79）、`NO TABLE`（NEB）、`GPU LOST`、`LOCK NOT HELD`、HiveOS 配置的显存锁 |
+| 第一行 | 版本（蓝色条）、币种（紫色）及其算法；右侧 `up` 为矿工运行时长 |
+| `pool` | 矿池和矿工名（矿工名为绿色）；使用 `--split` 时每组各自一行 |
+| `net` | 视币种而定：区块高度、任务 id（8 个字符）及其存在时间（`job 3440026a 8s`）、份额难度（`share d 1.50G`；比最近 15 分钟的最高值低 100 倍时为黄色：矿池弄坏了会话）以及同一单位的全网难度（`net d 442T`；PROX 矿池不提供全网难度，CMFD 只有高度）、数据集或模型（NEB `data slot 0 Kepler`：模型有自己的颜色，Kepler 粉色，TESS 浅蓝色，换模型一眼可见）、份额难度、到矿池的 ping（最近份额的中位数）、丢弃的过期份额（矿池已取消任务的份额；不是拒绝）、单独挖矿找到的区块。标签青色，数值白色；旧任务和丢弃的过期份额为黄色，慢矿池为黄色或红色，找到区块为绿色 |
+| `mode` | 首先是币种的算法（`pearlhash`、NOID `Poseidon2b eff` / `Poseidon2b speed`、PROX `BLAKE2b txid`、Ting `SHA-256`、CMFD `ForgeMatrix V4, FreeForgeMiner x.y.z`、NEB `nebhash v2`；使用 `--split` 时按组显示），然后是币种的模式、auto-uv、核心和显存锁频 |
+| `args` | 你给出的参数原样显示：参数名青色，数值白色。矿池连接信息完整显示：地址、钱包、矿工名、`--password`、`user:pass@` 中的登录名（自 1.8.19 起）；只有令牌和密钥被遮蔽为 `***`（HiveOS 令牌、`--token`、密钥）。长行按单词换行，不丢失任何内容 |
+| `!` | 重要事件（警告、故障、拒绝、`clocks:`），最多 5 条，最新的在上面，每条有自己的“ago”计时，相同文本只显示一次，每条完整显示（最多换行到 3 行）。只要有事件，它们就占据固定的 5 行区域，因此事件出现和消失时表格不会跳动。调校事件在显卡调好或检查完后消失，其他事件 30 分钟后消失 |
+| `!!` | 实时警报，持续到条件消失：`REBOOT NEEDED`（Xid 79）、`NO TABLE`（NEB）、`GPU LOST`、`LOCK NOT HELD`、HiveOS 配置中的显存锁频 |
 
 **列**
 
 | 列 | 含义 |
 |---|---|
-| GPU | 编号和状态标记（`●` 绿色：挖矿，`►`：调校） |
+| GPU | 编号和状态标记（`●` 绿色：挖矿中，`►`：调校中） |
 | BUS | PCI 总线（灰色） |
 | NAME | 显卡型号 |
-| COIN | 显卡所在组的币种（仅 `--split`） |
+| COIN | 该卡所在组的币种（仅 `--split`） |
 | TH/s、MH/s、GH/s、FW/s、MA/s | 以币种单位表示的算力（绿色） |
-| TEMP | 核心温度：绿色、黄色或红色 |
-| FAN | 风扇转速 %：绿色，60 % 起黄色，85 % 起红色 |
+| TEMP | 核心温度：按阈值显示绿色、黄色或红色 |
+| FAN | 风扇转速 %：低于 60 % 绿色，60–84 % 黄色，85 % 起红色 |
 | W | 功耗 |
-| PL | 显卡功耗上限；显卡触及上限时为红色 |
-| TH/W、MH/W…… | **每瓦**效率（青色） |
-| CORE/LOCK、MEM/LOCK | 实际频率 / 锁频（锁频为灰色）。NEB 使用 `--table-mclock 810` 时，该显存锁生效期间 `/810` 为青色 |
+| PL | 显卡的功耗限制；显卡触及限制时为红色 |
+| TH/W、MH/W、… | **每瓦**效率（青色） |
+| CORE/LOCK、MEM/LOCK | 实际频率 / 锁频（锁频为灰色）。NEB 使用 `--table-mclock 810` 时：该显存锁频生效期间 `/810` 为青色（第 33 节） |
 | OFFSET | V/F 偏移和 auto-uv 状态，见下文 |
 | FOUND / ACC / REJ / STALE | 该卡的份额：找到 / 接受（绿色）/ 被矿池拒绝（红色）/ 过期（黄色） |
-| BAD | 该卡**挖矿时**被矿工检查发现、从未发送的错误结果。不是坏份额：被矿池拒绝的在 REJ。auto-uv 某一步中的错误结果是保护机制在工作：显示在 OFFSET 中，不计入 BAD。大于 0 时为红色 |
+| BAD | 显卡**在挖矿时**算出的错误结果，被 CPU 检查拦下，从未发送。不是坏份额：被矿池拒绝的是 REJ。auto-uv 某一步期间的错误结果是保护机制在工作：它们在该步期间显示在 OFFSET 中，BAD 不计入。大于 0 时为红色 |
 | STATUS | mining / tuning / checking / `OUT 14m` / DEAD |
-| RIG 行 | 矿机合计：算力、功耗、每瓦效率、份额、调校的节省及耗时（`-8.5% in 1m 32s`）、在挖矿的显卡数 |
+| RIG 行 | 矿机合计：算力、功耗、每瓦效率、份额、调校的节省及其用时（`-8.5% in 1m 32s`）、有多少块卡在挖矿 |
 
-表格下方的图例说明标记和颜色（该锁生效时还有 `/810 NEB table mem lock`）。币种没有数据的列会被隐藏。窗口较窄时先隐藏不太需要的列；
-任何内容都不会超出边缘。
+表格下方的图例说明标记和颜色，NEB 表格显存锁生效时还有 `/810 NEB table mem lock`。
+币种没有数据的列会被隐藏。窗口较窄时先隐藏不太需要的列；任何内容都不会超出边缘。窗口大小或缩放改变后，待尺寸稳定再重绘整帧。
 
 **OFFSET 单元格**
 
-| 样子 | 含义 |
+| 显示 | 含义 |
 |---|---|
-| `► +300 ↑ 3/9` 橙色 | 正在调校：在此偏移上的第 3 / 9 步 |
+| `► +300 ↑ 3/9` 橙色 | 调校中：在此偏移上的第 3 步（共 9 步） |
 | `+450 ✓ confirm` 橙色 | 正在确认找到的偏移 |
-| `+375 ✗ failed` 橙色 | 在此偏移上的调校步骤失败 |
-| `+270 ✗ -2`、`+315 × roll-back` 橙色 | 某一步失败并回退 2 步 |
-| `+390 ✗ 15 wrong` 橙色 | 检查在当前步骤中发现 15 个错误结果：没有任何结果发往矿池 |
-| `+315 ✓ -9.6%` 绿色 | 已调好；在相同负载下相对基准的每瓦节省 |
-| `+315 ✓ tuned` 绿色 | 配置已应用，没有可计算百分比的基准 |
+| `+375 ✗ failed` 橙色 | 此偏移上的调校步骤失败（Xid、引擎崩溃）；显示一分钟 |
+| `+270 ✗ -2`、`+315 × roll-back` 橙色 | 某一步失败并回退到其下 2 步；显示的是本次运行设置的偏移 |
+| `+390 ✗ 15 wrong` 橙色 | CPU 检查在当前步骤中拦下 15 个错误结果：均未发往矿池，BAD 不计入 |
+| `+315 ✓ -9.6%` 绿色 | 已调好；相对同一负载下基准的每瓦节省 |
+| `+315 ✓ tuned` 绿色 | 配置已应用，没有可算百分比的基准 |
 | `-` 黄色 | 该卡的 auto-uv 已关闭 |
-| `OUT 14m` | 该卡因反复故障被排除所示分钟数；会自行恢复（第 30 节） |
+| `OUT 14m` | 该卡因反复故障被排除，持续所示分钟数；它会自行回来（按币种，第 30 节） |
 
-**消息颜色。** **黄色：**auto-uv 和 auto-lock 的行以及警告。**橙色：**属于显卡调校的一切，包括失败的步骤及其回退：这是调校在正常工作。
-**红色**只用于需要你处理的情况：被拒绝的份额、挖矿时的 BAD、GPU LOST、REBOOT NEEDED、NO TABLE、auto-uv 关闭或暂停、矿池不可用。
+**消息的颜色。** 文字使用事件的颜色，数值（带符号和单位的数字、`GPUn`、id）为白色。**黄色：**auto-uv 和 auto-lock 的行（步骤 ok、RESULT、
+“mining at”）以及警告。**橙色：**属于某块卡调校或检查的一切：在其步骤期间或刚结束时的 Xid 或引擎崩溃、失败的步骤、回退。这是调校在正常工作。
+**红色**只用于需要你动手的情况：被拒绝的份额、挖矿中的 BAD、GPU LOST、REBOOT NEEDED、NO TABLE、auto-uv 关闭或暂停、矿池宕机。
 
-![--split 四块卡四种币：COIN 列，每组一行 net，已调好的偏移为绿色](docs/img/ffg181-screen-split-4coins.png)
+![--split 四张卡挖四种币：COIN 列，每组一行 net，调好的偏移为绿色](docs/img/ffg181-screen-split-4coins.png)
 
-![--split NEB + Pearl：表格上方的最新事件，回退为橙色](docs/img/ffg181-screen-split-notices.png)
+![--split NEB + Pearl：表格上方的最新事件区，回退为橙色](docs/img/ffg181-screen-split-notices.png)
 
-**在 HiveOS 中**打开 Hive Shell（或 SSH）并输入 `miner`。`miner log`、网页的 “Miner log” 和看门狗得到的是日志行，而不是重绘的屏幕。
-GNU screen 只有 16 种颜色：那里的橙色是暗黄色，标记 ✗ ✓ 显示为 × √。浏览器终端丢失表格的一部分时会自行恢复，`miner` 连接时表格会重新绘制。
+**在 HiveOS 下**打开 Hive Shell（或 SSH）并输入 `miner`。h-run.sh 把矿工窗口设为 UTF-8，并关闭该窗口的 screen 日志：`/run/hive/miner.N`
+（`miner log`、网页 “Miner log”、看门狗）得到的是日志行，而不是重绘的屏幕，也不会增长。GNU screen 只有 16 种颜色：在那里橙色是暗黄色
+（网页 Hive Shell 中为棕橙色），标记 ✗ ✓ 显示为 × √。只重绘有变化的行，每 15 秒再完整写一次整帧，因此浏览器丢失的单元格会自行恢复；
+跟不上的终端只接收有变化的行。`miner` 连接时（窗口尺寸改变）会立即、2 秒后和 5 秒后各重绘一次整帧。
 
 ### 32. 把调校结果写入 HiveOS 超频配置：`--hive-oc-sync`，1.8.1 新增
 
-仅限 HiveOS，需配合 `--auto-uv`。显卡调好后，矿工把结果报告给 HiveOS；有 API 令牌时还会写入该矿机的超频配置：这样重启后、换用其他矿工时结果仍然保留。
+仅限 HiveOS，需配合 `--auto-uv`。显卡调好后，矿工把结果报告给 HiveOS；有 API 令牌时还会把结果写入此矿机（worker）的超频配置：
+这样重启后、换用其他矿工时结果仍然保留。
 
-- **`--hive-oc-sync`**：在 **HiveOS 面板中发送一条消息**（该矿机的消息），例如 `FreeForGem auto-uv (Ting): 4 GPUs tuned at 1800 MHz:
-  -44 W (-11.8 %)`。详情列出每块卡（偏移、锁频、前后功耗）、合计，以及可直接粘贴到超频表单的 `Core Clock Offset: …` / `Lock Core Clock: …`
-  （使用 `--lock-mclock` 时还有 `Lock Mem Clock`）。只有结果变化时才再次发送，而不是每次启动都发。不写入任何内容。
-- **有令牌时**（`--hive-oc-sync-token 令牌`，或 `--hive-oc-sync-token-file 路径`，或 `$FFG_HIVE_TOKEN`）：发送同样的消息，并把已确认的
-  **偏移和锁频**自动写入超频配置：使用 `--lock-cclock` / `--auto-lock` 时写核心锁频，使用 `--lock-mclock` 时写显存锁频。若有飞行表算法的配置则用它，
-  否则用 *Default Config*。配置的其他部分（功耗上限、风扇、显存偏移、其他算法）不会改动。随后 HiveOS 在矿机上应用该配置。消息以
-  `applied to the OC profile`、`already in the OC profile` 结尾，或说明为什么没有写入。
+- **`--hive-oc-sync`**：在 HiveOS 面板发送**一条消息**（该矿机的消息列表），例如 `FreeForGem auto-uv (Ting): 4 GPUs
+  tuned at 1800 MHz: -44 W (-11.8 %)`。消息详情列出每块卡（偏移、锁频、调校前后的功耗）、合计，以及可直接粘贴到超频表单的
+  `Core Clock Offset: …` / `Lock Core Clock: …` 行（使用 `--lock-mclock` 时还有 `Lock Mem Clock`）。只有结果变化时才会再次发送
+  （最多每 20 分钟一次），而不是每次启动都发。不写入任何内容。
+- **有令牌时**（`--hive-oc-sync-token-file PATH`，推荐；或 `--hive-oc-sync-token TOKEN`；或 `$FFG_HIVE_TOKEN`）：发送同样的消息，并且已确认的
+  **偏移和锁频**会自动写入超频配置：使用 `--lock-cclock` / `--auto-lock` 时写核心锁频，使用 `--lock-mclock` 时写显存锁频。若存在飞行表算法的
+  配置则写入该配置，否则写入 *Default Config*。配置的其余部分（功耗限制、风扇、显存偏移、其他算法）不会改动，*Core Clock* 中填了固定频率的
+  显卡会被跳过。随后 HiveOS 在矿机上应用该配置（`> Nvidia settings applied`）。消息以 `applied to the OC profile` 或
+  `already in the OC profile` 结尾，或说明为什么没有写入（例如 HiveOS 列出的 NVIDIA 显卡数量与驱动看到的不同）。
 - **`--split`：**每组只写入自己的显卡并发送自己的消息；其他组的值保持不变。
-- **安全：**每次写入前都会保存配置副本。显卡失去其结果时，你原来的值会写回配置。你自己在配置中输入的值仍归你所有。仍在检查中的显卡不会拖住其他显卡。
+- **安全：**每次写入前的超频配置副本保存在 `hive-oc-backup.json`（矿工的状态目录，最近 10 份）。当某块卡失去其结果（故障后暂停）时，
+  如果配置中仍是我们写入的值，就把你原来的值放回去。你自己在配置中输入的值始终归你所有。
 - **`--hive-oc-sync-test`：**发送一条测试消息，打印回答后退出；有令牌时还会检查消息是否送达。
+- **发送时机：**故障后处于静默期的显卡不会拖住其他显卡（为它发送其最后确认的值）；在 Turing 上发送会等待 5 分钟的保持（第 30 节）。
+  20 分钟间隔只计本次运行的发送，因此新的 `--uv-reset` 运行会立即报告；使用 `--split` 时，若某组的值在 HiveOS 中被另一次运行覆盖，
+  该组会重新写入。核心锁频通过单独的 merge 写入，因此 HiveOS 会保留它（以前 *Lock Core Clock* 可能保持旧值）。
 
-**如何创建令牌。** HiveOS 网页 → 账户设置 → *Sessions* / API → **专门为此新建一个 API 令牌**（单独的令牌可以单独撤销）。
-把它写进飞行表的 *Extra config arguments*：
-
-```
---auto-uv --hive-oc-sync --hive-oc-sync-token 你的令牌
-```
-
-矿工在屏幕和日志中会隐藏令牌。
-
-**或者不把令牌放在飞行表中：**飞行表中的令牌，所有能访问该矿场的人都能看到，在矿机上它也出现在 `ps` 和矿机配置中。
-如果不想把它放在飞行表里，可以把它保存在只有 root 能读的文件中：
+**制作令牌。** HiveOS 网页 → 账户设置 → *Sessions* / API → 创建一个**专门用于此的新 API 令牌**（令牌拥有你农场的完全权限；
+单独的令牌可以单独吊销）。把它保存在矿机上只有 root 能读的文件里：
 
 ```
-nano /root/ffg-hive-token          # 粘贴令牌，保存
+nano /root/ffg-hive-token          # paste the token, save
 chmod 600 /root/ffg-hive-token
 ```
 
-并使用 `--auto-uv --hive-oc-sync --hive-oc-sync-token-file /root/ffg-hive-token`（不要放在 `/hive-config`：那里的文件所有用户都能读取）。
-令牌被拒绝：一行橙色提示，到下次重启前不再写入超频配置，消息照常发送。
+并在 *Extra config arguments* 中写入：`--auto-uv --hive-oc-sync --hive-oc-sync-token-file /root/ffg-hive-token`。不要放在
+`/hive-config`：那里的文件所有用户都能读取。直接写在飞行表里的令牌（`--hive-oc-sync-token …`）也能用，但这样它会出现在进程列表（`ps`）和
+矿机配置中；矿工在自己的日志和屏幕中会遮蔽它。令牌被拒绝（HTTP 401/403）：一行橙色提示，直到下次重启不再写入超频配置，消息继续发送。
+网络不通：10 分钟后重试，挖矿继续。
 
-![HiveOS 中的消息：每块卡的结果和超频配置的行](docs/img/ffg181-hiveos-ocsync-message.png)
+![HiveOS 中的消息：每块卡的结果和超频配置用的行](docs/img/ffg181-hiveos-ocsync-message.png)
 
-![--hive-oc-sync 之后的超频配置：CORE 360 360 345 345，LCORE 1800，LMEM 810](docs/img/ffg181-hiveos-oc-after.png)
+![--hive-oc-sync 之后的超频配置：Ting 算法中 CORE 360 360 345 345、LCORE 1800、LMEM 810](docs/img/ffg181-hiveos-oc-after.png)
 
-![矿工屏幕：CMFD 已调好（14 分钟内整机 −18 %）以及 “hive-oc-sync: sent to HiveOS” 一行](docs/img/ffg181-autouv-cmfd-tuned.png)
+![矿工屏幕：CMFD 已调好（整机 14 分钟内 -18 %）以及 “hive-oc-sync: sent to HiveOS” 一行](docs/img/ffg181-autouv-cmfd-tuned.png)
 
 ### 33. 1.8.1 的其他改动（HiveOS、NEB、矿池）
 
-- **HiveOS 矿工窗口保持打开。** 出错退出后，矿工在同一窗口中重新启动（`freeforgem exited (code N), restarting in 5 s`）；这种启动会跳过一次性参数
-  （第 30 节）。`miner stop` / `miner restart`（包括 HiveOS 看门狗发出的）照常工作。频繁退出后，窗口会等待 10 分钟再启动；`miner restart` 立即启动。
-- **HiveOS 软件包名只能有一个连字符：**`freeforgem-1.8.16_hiveos.tar.gz`（名称-版本_hiveos）。有第二个连字符时，HiveOS 会取错矿工名，矿工会静默不启动。
-  HiveOS 按文件名缓存软件包：同名的新构建需要放在 URL 的新目录中，或在矿机上运行 `/hive/miners/custom/custom-get <URL> -f`。
-- **HiveOS 中任意币种飞行表的 `--split`：**飞行表的矿池和钱包归入飞行表币种的组。不带 `--algo` 的 NOID 飞行表可直接使用。
-- **NEB：**引擎 nebgpu 0.8.4，在 Turing 上更快。`--table-mclock 810` 只在 NEB 不需要显存的地方降低显存；需要完整显存频率的模型会保持全频，这是正确的
-  （在 810 MHz 下这种模型会损失大部分算力）。这种模型不再误报 `NO TABLE`。
-- **被弄坏的矿池会话会被替换**（NEB、NOID、PROX、Ting、Pearl stratum）：矿池降低了份额难度，或回答很晚且过期份额很多时，矿工会打开新会话：
-  黄色行 `pool: reconnecting: <原因>`。你的会话和开发者抽水的会话分别监视。
+- **HiveOS 矿工窗口保持打开。** h-run.sh 在同一窗口中循环运行矿工：出错退出后，它输出 `freeforgem exited (code N), restarting in 5 s`
+  （屏幕、日志、`miner log`）并重新启动；这种启动会跳过一次性参数（第 30 节）。`miner stop` / `miner restart`（包括 HiveOS 看门狗发出的）
+  像以前一样结束循环。10 分钟内退出超过 5 次，或矿工一小时内自行重启 12 次（退出码 4）：在窗口中暂停 10 分钟再启动；`miner restart` 立即启动。
+  窗口只有在 `miner stop` / `miner restart` 时才关闭（"[screen is terminating]"）。
+- **HiveOS 软件包文件名中只能有一个短横线：**`freeforgem-1.8.19_hiveos.tar.gz`（名称-版本_hiveos）。如果有第二个短横线
+  （例如 `freeforgem-1.8.19-test_hiveos.tar.gz`），HiveOS 会取错矿工名称，矿工会静默地不启动。HiveOS 还按文件名缓存软件包：同名的新构建需要
+  在 URL 中换一个新目录，或在矿机上运行 `/hive/miners/custom/custom-get <URL> -f`。
+- **NEB `--table-mclock 810`：**只有当显卡在纯摘要表（digest table）路径上挖矿时才降低显存频率。在构建新模型的表、L=3 期间，以及引擎不使用表
+  运行的模型（`table off: P(L<=2) ... < NEBGPU_DTABLE_MINP`）上，显存以全频运行。这是正常且正确的：在 RTX 3070 上，这样的模型在 810 MHz 时为
+  56 W 下 7.9 MA/s，而全频时为 140–150 W 下 37.5 MA/s（算力 −79 %，每瓦 −47 %）。锁频生效期间表格中 `/810` 显示为青色。
+  针对这类模型的误报 `NO TABLE` 已取消：`NO TABLE` 现在表示表无故丢失。
+- **变坏的矿池会话会被替换**（NEB、NOID、PROX、Ting、Pearl stratum）：60 秒内每秒超过 20 个份额（矿池把份额难度降坏了），或者回答迟到
+  （3 分钟内中位数超过 10 秒）且过期份额超过 20 %：矿工打开新会话，黄色行 `pool: reconnecting: <why>`，最多每 10 分钟一次。你的会话和开发者
+  抽水会话分别监控。
 - **所有币种都支持 `--api-port N`**（Pearl、NOID、PROX 和 CMFD 也支持；默认关闭，Ting 仍默认使用 4068）。
+- **NEB 引擎 nebgpu 0.8.4**（FFGN 1.0.15 的引擎）：Turing（CC 7.5）上两个数据槽都使用更快的紧凑候选路径；其他显卡与 0.8.3 相同。
+- **HiveOS 中任意币种飞行表的 `--split`：**飞行表的矿池和钱包归入飞行表币种的组（Extra config 中的 `--algo`，否则飞行表的 *Coin*，
+  否则按 URL）。不带 `--algo` 的单个 NOID 飞行表会自动得到 `--algo noid`。
 - **开发者抽水不变：**1 %（第 10 节）。
+
+### 34. 计划暂停：显卡借给 LLM（1.8.9 新增）
+
+如果有程序故意让矿工停几分钟（LLM 占用显卡、测试），FFGD 会把矿机显示为“无响应”，开启 Telegram 时还会通知您。请提前声明：
+
+```
+freeforgem --pause-for 9 --reason "显卡借给 LLM" --wait-seen 15
+```
+
+可选：`--holder llm|user|game|render|other`（谁占用显卡）和 `--devices 0,2`（哪些显卡；留空为全部）。矿工仍整体停止；FFGD 显示相关显卡并记录暂停历史。
+
+该命令不会停止或启动任何东西：它在矿工状态目录（`--uv-dir` 或 `$FFGP_STATE_DIR`）写入 `ffgd-pause.json`，使用 `--wait-seen` 时最多等待所给秒数，直到 FFGD 读取（矿工运行时 FFGD 约每 10 秒查询一次）。之后照常停止矿工。FFGD 会以中性颜色显示“暂停：显卡借给 LLM，至 14:35”，不报警，也不发 Telegram。最长 120 分钟；结束两分钟后仍无响应的矿机照常视为“无响应”，因此忘记的暂停不会掩盖真正的故障。`freeforgem --pause-clear` 可提前结束。没有该文件时一切照旧。
+
+### 35. 连接守护：矿工停止时矿机仍留在 FFGD 中（1.8.14 新增）
+
+在 Linux / HiveOS 上，当 FFG 以 root 身份带连接运行时（`--ffgd <key>` 或 `--ffgd-listen`），它会安装一个小的 systemd 服务 `ffgd-keeper.service`。当你在 HiveOS 中停止矿工（`miner stop`，或飞行表的停止）时，该服务约 20 秒后建立同一个 FFGD 连接（同一矿机密钥、同一状态目录），因此 FFGD 以灰色显示该矿机为“miner stopped (HiveOS)”，而不是“无响应”。它不挖矿，也无法访问显卡（`PrivateDevices=yes`）。在 FFGD 中可以读取状态和日志并更新 FFG（更新照常在下次带算力启动时确认）；不能从 FFGD 启动矿工（你是有意在 HiveOS 中停止的），不能改设置、执行命令或运行第三方矿工。矿工再次启动时，服务在一秒内交还连接并等待。
+
+它在矿机上放置的内容：`/opt/ffgd/keeper/ffgd-keeper`（FFG 程序的一个副本，名字不同，所以 `pgrep -x freeforgem` 不会把它算进去；每次 FFG 启动时刷新；飞行表重新安装矿工后仍保留）、`/opt/ffgd/keeper/link-args.json`（连接参数，仅 root 可读：其中有矿场密钥）、`/etc/systemd/system/ffgd-keeper.service`，以及状态目录中的两个锁文件（`ffgd-miner.lock`、`ffgd-link.lock`）。没有 root 或没有 systemd 时什么都不安装（日志中有一行说明）。
+
+关闭：在 Extra config arguments 中加 `--no-ffgd-keeper`（或环境变量 `FFG_NO_KEEPER=1`）：下次启动会删除已安装的守护。手动删除：`sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-keeper-remove`（停止并禁用服务，删除单元、`/opt/ffgd/keeper`，`/opt/ffgd` 为空时一并删除）。留在矿机上的：FFG 状态目录（`/hive-config/freeforgem`：矿机密钥 `ffgd-link.key`、保存的设置、锁文件），FFG 自己使用它。Windows 没有连接守护。
+
+### 36. 来自 FFGD 的第三方矿工和 CPU 矿工：各角色能做什么，FFG 检查什么（1.8.19 新增）
+
+**Manager 角色的成员完全控制矿机。** 启动第三方或 CPU 矿工，就是以 FFG 运行的用户身份运行一个程序以及它的启动行或安装行（`sh -c`、脚本）。在 HiveOS 上这个用户是 root。只把 Manager 角色给你愿意交出矿机 root 密码的人和代理。Operator 和 Viewer 不能启动程序。
+
+FFG 运行这类程序前会检查：
+- **sha256。** 没有 sha256 的链接（请求里没有，发布文件旁也没有 `.sha256`）只有矿场主的密钥能启动。其他成员需要加上 `"unverified": "run-unverified-binary"`；FFGD 的 `--yes` 不会加。下载后状态会显示算出的 sha256，下次请填上它。
+- **文件夹。** 每次启动前都会整理：
+  - 所有者为 root；
+  - 没有 setuid 和 setgid，组和其他用户不可写；
+  - 没有指向文件夹外的链接；
+  - 最多 8 GiB，解压前就按归档的列表检查。
+  
+  旧版 FFG 准备的文件夹如果按原样不安全，会用经过校验的归档重新准备。改了什么，见日志行 `made safe to run as root`、`prepared anew` 和操作日志 `miner-safe`。
+- **换版本**（`/miner/swap`、`/cpu/swap`）：
+  - 矿池接受一个份额，新版本就保留；
+  - 3 次拒绝且没有接受，回到旧版本（`only-rejected`）；
+  - 只有算力而没有接受的份额：以「矿池未确认」状态再观察 3 个试运行时长，之后回到旧版本（`no-accepted-share`）；
+  - 试运行 30…1800 秒（默认 180；矿机的范围见 `runner.swap.probe_secs`）；
+  - 换版本只换版本：矿池、钱包和矿工名沿用任务里的（不同则拒绝：`swap-keeps-pool`）；
+  - 试运行期间 FFG 因显卡而重启（代码 75：模型加载或卸载）不算新版本失败：它运行后重新试运行（`miner-swap-reprobe`）；试运行期间 FFG 的其他重启会回到旧版本；
+  - 新版本保留后，旧版本的文件夹会被删除（操作日志 `miner-tidy`）；没有任务使用的上传文件一小时后删除；同一个归档不会解压两次。只删除本工作进程创建的文件夹（与其他工作进程共用的或不属于 FFG 的保留）。
+  - rc16：保留已安装的矿工——保留不同的矿工，而不是同一矿工的一堆版本：每个矿工（按程序名）保留最近运行的两个版本，最多 8 个不同矿工；磁盘剩余空间少于 5 GB 时，最久未运行的先删除。正在运行的、将要回退到的、CPU 任务的以及已固定的永不删除。`GET /ffgd/v1/miner/installed` 列出；`POST /ffgd/v1/miner/installed/remove {"id"}` 删除未运行的（所有者或管理者）；`POST /ffgd/v1/miner/installed/pin {"id","pin":true|false}` 固定（仅所有者）。用 sha256 切换到已安装的版本时直接使用现成文件夹，无需下载。限制由所有者设置：`POST /ffgd/v1/miner/installed/limits {"keep_families":1..64,"keep_per_family":1..10,"reserve_gb":0..1024}`（未设置时为 8 / 2 / 5）。
+  - rc18：矿工由其程序和来源共同确定（`suprminer-neptune (ocminer/suprminer)`），同名程序的两个矿工不会混在一起。只有在确实能恢复保留空间时才为空间而删除；否则一个也不删除并给出提示（列表中的 `space_warning`）。FFG 更新后的第一次清理不删除任何内容，只在操作日志中写明将会删除什么。启动命令的程序必须是软件包内的文件：包外路径被拒绝（`exe-outside`），仅允许用 /bin/sh 或 /bin/bash 运行包内脚本。切换回已安装的矿工且未给出启动命令时，使用该矿工自己的启动命令。
+  - rc19：列表显示第三方基础目录中的所有文件夹，包括本工作者未安装的（`unmarked`：手动或由其他 FFG 安装）；清理从不触碰它们，农场所有者可以删除没有任何程序在运行的文件夹。Shell（/bin/sh、/bin/bash）只运行软件包内的脚本，且不接收来自链接的输入。
+- **脚本作为程序**（Linux）：带有自己 `#!` 行的文件，在包里没有二进制或运行行指定它时作为矿工运行。它的解释器必须在矿机上（否则 `interpreter-missing`）；文件夹检查和确认与二进制相同。状态中有 `launch.program_kind`（`elf`、`script`）。
+- **成员用你在这里不用的矿池或钱包启动**不会被拒绝（Manager 可以运行矿工），但会说明：回答和状态中的 `pool_differs` / `wallet_differs`，操作日志中的 `miner-pay-differs` 及请求者。已知的是 FFG 自己的矿池和钱包，以及你自己启动的第三方矿工所用的。CPU 任务更严格：在其中指定矿池或钱包需要钱包权限。 这是防止出错的提示，不是防护（`pay_check: "hint"`）：运行行中 `-o` / `-u` 之类的值也会检查，但配置文件、环境变量和矿工密码不检查（矿池 URL 中的钱包 `stratum+tcp://WALLET@host` 会检查）。`POST /ffgd/v1/miner/back`（仅矿场主，1.8.19）可撤销：成员的重启恢复之前的参数，成员的启动则回到 FFG（状态中的 `can_go_back`、`before_member`）。
+- **同一文件夹的其他矿工。** 如果其他单元或矿工从本矿工的文件夹运行 FFG，状态（`runner.shared_folder_workers`）和更新回答（`shared_workers`）会列出它们：更新一个会替换所有人的二进制。
+- **停止**会结束整个进程组：被冻结的 CPU 矿工先收到 SIGCONT，由脚本启动的矿工不会继续挖。FFG 被杀死时，剩下的进程由 systemd（`ffg-standalone` 单元）或 `h-run.sh`（HiveOS）结束。你自己的单元（例如每卡一个单元）请保留默认的 `KillMode=control-group`。
+- **代理拿走的显卡**（`/ffgd/v1/rig/card`）属于代理的密钥，名字只是标签。只有该密钥或矿场主能归还。期限已到的占用会自动把显卡还给 FFG（操作日志 `card-expired`，以占用者名义）；结束时间更早的新占用会回答 `shortened: true`。显卡被占用或借给模型时，FFG 的消息会说明在谁那里（「held by X」「lent to the LLM」）。矿机拒绝成员的请求（证书已吊销、矿机不在其范围内、角色权限不足）会在操作日志中记一行 `team-refused`，每个密钥每小时最多一次。
+- **与模型在同一 CPU 上的 CPU 任务**（`while_llm`）：`auto`（默认）在向模型请求期间冻结 CPU 矿工，模型仅加载时把它限制在没有模型引擎的 CPU 上；`pause` 在模型加载期间停止它（FFGD 中的「LLM 工作时不在 CPU 上挖矿」）。没有任何活动请求迹象的冻结 30 分钟后结束（`/cpu/status` 的 `freeze_capped`，操作日志 `cpu-freeze-capped`），之后只在一段安静期后才再次冻结。活动迹象是插件给出的进度（插件 0.2.39 及以上）；没有进度时不应用该上限——长会话和卡住的引擎无法区分——超过 30 分钟的冻结只会被记录（`freeze_long`、`cpu-freeze-long`）。`/cpu/status` 的 `llm_slowdown_est` 根据插件对真实请求的统计说明矿工使生成速度损失多少（数据不足时为 null；矿场主的上限为 10%）。在一台 2× EPYC 机器（22.12）上实测：`auto` 的生成速度与 `pause` 相差不超过 3%，首个 token 晚 1–2 秒。`auto:N`（自 1.8.19 起）像 `auto` 一样冻结，请求之间以 N 个线程运行：先用没有引擎的 NUMA 节点的核心，再用它们的第二个硬件线程，最后用引擎所在节点。rc16：有 FFG 信任的忙碌信号（插件的信号或引擎自身的 CPU 时间）时，`auto` 在模型空闲时使用任务的全部 CPU，请求期间冻结；没有该信号、在 Windows 上、超过冻结上限、或冻结 2 秒内未生效时（10 分钟，操作日志 `cpu-auto-careful`）照旧只用没有引擎的 CPU。`/cpu/status` → `llm.auto_rule` 说明当前规则（`rule`：`all+freeze` | `careful`，`why`，`n` 线程）。仅在一台机器上实测（2× EPYC，模型在显卡上，22.12：192 线程使模型慢 1–2%）；矿场主 10% 的上限由 `llm_slowdown_est` 检查；`auto:N` 和 `pause` 仍是手动选择。
+- **HiveOS 上的矿机密钥**（自 1.8.19 起）。FFG 使用的密钥受保护；任何服务都能读取的副本默认保留，用于重刷。FFG 使用 `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key`（root，0600）中的密钥；1.8.19 首次启动时把它移到那里。`/hive-config/freeforgem` 中的副本 `ffgd-link.key` 保留：重刷镜像后矿机在 FFGD 中仍是同一台，回滚后的旧版 FFG 也读取它。HiveOS 挂载该分区时，任何本地用户和任何服务用户（包括 LLM 插件的 `ffgd-llm`）都能读取其中所有文件；在那里 chmod 无效。如果你的矿机不需要在重刷后保留密钥：`sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove`（之后重刷或旧版 FFG 会生成新密钥，FFGD 会提示「矿机密钥已更改」）；`--ffgd-key-hive-copy keep` 会在下次启动时重新写入副本。`/ffgd/v1/system/status` 会说明：`rig_key_copy: "readable-by-services"` 或 `"removed"`。存在但无法读取或不是密钥的文件（空文件、截断的文件、分区读取错误）绝不会导致生成新密钥：链接保持关闭（`link_key: "copy-unreadable"`，操作日志 `rig-key-unreadable`），FFG 继续挖矿，并每分钟重新读取密钥。
+
+### 37. Tenrai 和 SASEUL：模块币种（1.8.19 新增）
+
+**是什么。** Tenrai（TRAI）和 SASEUL（SL）由我们的引擎 ffgtr 和 ffgs 挖矿。它们是签名模块，不在压缩包中。首次启动时 FFG
+下载模块：来自 `--module-source`，默认来自我们 GitHub 的 `modules` 发布。签名和 sha256 都会检查，模块保留供以后启动使用。
+
+**Windows。** `start-tenrai.bat`（矿池 Suprnova `stratum+tls://trai.suprnova.cc:8686`，密码 `x`）和 `start-saseul.bat`（矿池
+Kavatar SL Pool `sl.kasplay.online:3333`）。在文件中填写 WALLET：你的 trai1... 地址，或你的 SASEUL 地址（44 个十六进制字符）。
+WALLET 为空时文件会提示并停止：不会“挖到虚空”。
+
+**Linux / HiveOS。** `--algo tenrai --pool stratum+tls://trai.suprnova.cc:8686 --wallet trai1... --password x`，或
+`--algo saseul --pool sl.kasplay.online:3333 --wallet 地址 --referrer 地址`。
+
+**SASEUL 开发者费用。** `--referrer` 填你自己的钱包时为 1%（此时开发者的那一分钟在 Kavatar SL Pool `sl.kasplay.online:3333`
+上挖，该矿池无法连接时在你的矿池上挖）；填别人的钱包或不填 `--referrer`：2%（1% 给开发者 + 1% 推荐费），都在你的矿池上。
+REFERRER 为空时 `start-saseul.bat` 会填入你的 WALLET。Tenrai：1%。
+
+**FFGD 中的键。** `GET /ffgd/v1/capabilities` 在 `algorithms[]` 中列出这两种币及其键：pool、wallet、worker、password、devices、
+频率和 `vdd`；SASEUL 还有 `uv-offset`、`temp-stop` 和 `referrer`。
+
+**较长的第一步。** 模块的首次启动以及 CMFD（6.4 GB 模型）会先下载。来自 FFGD 的 apply 会等待：状态中显示
+`"phase":"preparing"` 和 `preparing {what, done_mb, total_mb, rate_mbps}`，下载完成后确认窗口才开始。下载失败或 10 分钟没有
+进展时等待结束（之后可能照常回滚）。已下载的部分保留并续传。在没有模型的矿机上试运行 CMFD 会说明大小、文件夹和剩余空间
+（`cmfd-model-download`）；空间不足时 apply 被拒绝（`cmfd-model-no-room`）。
