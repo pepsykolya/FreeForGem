@@ -41,7 +41,9 @@ it next to the GPU miner and stops it with FFG (`GET /cpu` of the local API); wi
 CPU miner, the ffgs / ffgtr modules) comes from `--module-source` (FFGD setting `module-source`): a LAN address, a folder on the
 rig or `file://` (a removable disk too), any `https://` link, several split by commas in order, then by default GitHub (the
 CPU miner: first the bases of the signed mirror list `ffg-cpu-mirrors.json` in our `modules` release, then https://direct.kasplay.online/ffg-cpu/, then its own repository https://github.com/cocicka123/cpu-miner-addon, release `ffg-cpu`, each tried in turn when one fails; the modules from our `modules` release); the signature and
-sha256 are checked whatever the source.
+sha256 are checked whatever the source. **The CPU miner's version (new in 1.8.20).** ffg-cpu 7.0.0 is for Linux, HiveOS and
+Windows. When the newest package has no build for the rig, FFG takes the newest
+one that has (and says so).
 
 **A CPU-only rig (no video card), since 1.8.19.** FFG runs the CPU miner alone on a rig with no video card: the usual start line (a
 Pearl `--wallet` and `--pool`, which a mining start needs) plus `--cpu-pool HOST:PORT --cpu-wallet ADDR --cpu-coin xmr`; on HiveOS a
@@ -91,10 +93,10 @@ It has its own tuned CUDA kernels. Every share proof is checked on the CPU with 
 
 FreeForGem runs on HiveOS as a **Custom miner**: no SSH and no manual installation.
 
-**Installation URL (this release, 1.8.19):**
+**Installation URL (this release, 1.8.20):**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz
 ```
 
 1. **Wallet.** In *Wallets*, add your PRL wallet: coin `PRL`, your `prl1...` address.
@@ -126,8 +128,8 @@ NEB, Ting and a rig with different coins on different cards: sections 24, 26 and
 ### 4. Linux without HiveOS
 
 ```
-tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
-cd freeforgem-1.8.19
+tar xzf freeforgem-1.8.20-linux-x86_64.tar.gz
+cd freeforgem-1.8.20
 ./freeforgem --self-test        # optional: checks the GPU kernel against the CPU reference
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1     # LuckyPool
 ./freeforgem --pool prl-eu.kryptex.network:7048 --wallet YOUR_PRL_ADDRESS --worker rig1       # Kryptex
@@ -148,8 +150,8 @@ One process drives all GPUs and reconnects to the pool on its own. For a permane
 
 Native Windows build: no WSL, no CUDA installation, no Python. Only the NVIDIA driver is needed.
 
-1. Download **`freeforgem-1.8.19-windows-x64.zip`** from the release page:
-   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19-windows-x64.zip`
+1. Download **`freeforgem-1.8.20-windows-x64.zip`** from the release page:
+   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20-windows-x64.zip`
    and check its SHA-256 (section 9).
 2. Unpack it to a folder **without spaces or non-English letters**, e.g. `C:\FreeForGem`.
 3. Pick the start file for your pool — every one is ready to run, only the wallet has to be changed:
@@ -199,7 +201,7 @@ rem Lock clocks and power limit through the driver (Administrator; reset on rebo
 nvidia-smi -lgc 1665
 nvidia-smi -lmc 810
 nvidia-smi -pl 165
-cd /d C:\Mining\freeforgem-1.8.19-windows-x64
+cd /d C:\Mining\freeforgem-1.8.20-windows-x64
 :loop
 powershell -NoProfile -Command "& { .\freeforgem.exe --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1 --auto-uv --uv-min 135 --uv-max 360 | Tee-Object -Append -FilePath C:\Mining\ffgp.log }"
 timeout /t 10
@@ -323,7 +325,7 @@ If shares get rejected or the log shows `bad` hits, lower the core clock or the 
 
 | Line | Meaning |
 |---|---|
-| `FreeForGem 1.8.19 \| pool ... \| worker ... \| N GPU(s)` | start banner |
+| `FreeForGem 1.8.20 \| pool ... \| worker ... \| N GPU(s)` | start banner |
 | `[pearlgpu] search kernel: ...` | the tuned kernel is loaded. `embedded search kernel could not be loaded (reason)` = the miner stops with an error (driver older than 525 or an unsupported GPU) |
 | `new job ... prepared in ...` | a new pool job is ready |
 | `[ 120s] GPU0 ... \| total X TH/s \| hits ... \| user sub S acc A rej R \| fee sub ... acc ... rej ...` | every 10 s: hashrate per GPU and in total; shares submitted / accepted / rejected for you and for the dev fee; `[DEVFEE]` while a fee slot runs Since 1.5.3 each GPU also shows its board power and efficiency, e.g. `GPU0 49.906 (151 W, 0.330 TH/W)`, and the total `\| 151 W, 0.330 TH/W` (when NVML is available) |
@@ -342,9 +344,9 @@ If shares get rejected or the log shows `bad` hits, lower the core clock or the 
 
 Compare the result with the hash on the release page.
 
-* Linux: `sha256sum freeforgem-1.8.19-linux-x86_64.tar.gz freeforgem-1.8.19_hiveos.tar.gz`
-* Windows: `certutil -hashfile freeforgem-1.8.19-windows-x64.zip SHA256` or
-  `Get-FileHash freeforgem-1.8.19-windows-x64.zip -Algorithm SHA256`
+* Linux: `sha256sum freeforgem-1.8.20-linux-x86_64.tar.gz freeforgem-1.8.20_hiveos.tar.gz`
+* Windows: `certutil -hashfile freeforgem-1.8.20-windows-x64.zip SHA256` or
+  `Get-FileHash freeforgem-1.8.20-windows-x64.zip -Algorithm SHA256`
 
 ### 10. Dev fee — 1%
 
@@ -885,7 +887,7 @@ wrong NOID results; RTX 4070 Ti: the owner's Pearl +300 crashes NOID). So:
 **Log (NOID)**
 
 ```
-FreeForGem 1.8.19 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
+FreeForGem 1.8.20 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
 [noid-pool:user] subscribed: parano1d-stratum-v1, nonce_bits 64, session namespace 24e67d0000000200
 new job 46f6...0000 [user] height 239348 (share target 0000003fffffffff.., expires in 262s)
 [  60s] GPU0 34.700 (73 W, 0.474 MH/W) | total 34.700 MH/s, 73 W, 0.474 MH/W | hits 412 (bad 0, stale 0) | user sub 3 acc 3 rej 0 (stale 0, skipped 0) | fee sub 0 acc 0 rej 0
@@ -1092,7 +1094,7 @@ address (on InnovLab: your holder id, 64 hex), Pool: *Configure in miner*, Miner
 | Field | proximamine | InnovLab | solo (your node) |
 |---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | same | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | same | same |
 | Hash algorithm | leave `----` (HiveOS has no `proxima` in its list) | same | same |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (WAL = holder id) | `%WORKER_NAME%` |
 | Pool URL | `stratum+ssl://pool.proximamine.com:3334` | `innov+tls://eu3.innovlab.cc:19701` (or `global.`, `us3.`, `hk.innovlab.cc:19701`) | `http://NODE_IP:PORT` (the node's `mine.seeker.listen`) |
@@ -1342,7 +1344,7 @@ uses more power). `--auto-lock-goal profit` chooses by income minus electricity:
 - **Privacy.** Without goal profit the miner connects only to your pool (and, unless `--no-update-check`, to github.com once in 12 h for
   the release check). With goal profit it also sends **plain HTTPS GET requests** to the tickers above and to the network
   APIs (LuckyPool `api/stats` for Pearl, InnovLab `proxima/v1/stats` for PROX): at the start and every `--auto-lock-reprice-hours`. A
-  request carries only the URL of the public ticker, `Host` and `User-Agent: FreeForGem/1.8.19` — no wallet, worker, pool, hash rate
+  request carries only the URL of the public ticker, `Host` and `User-Agent: FreeForGem/1.8.20` — no wallet, worker, pool, hash rate
   or anything else of yours, no cookies; nothing is posted. Of course every server sees your IP address. `--coin-price X` turns the
   ticker requests off; the network API of PROX (and of Pearl on a pool without heights) is still asked.
 - Saved in `autolock.json` besides the points: the goal and, under `money`, the last price and network data per coin (time, source).
@@ -1406,7 +1408,7 @@ miner*, Miner *Custom* → *Setup Miner Config*:
 | Field | Suprnova | your gate |
 |---|---|---|
 | Miner name | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | same |
 | Hash algorithm | `nebhash` | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (the blocks pay the node's `--miner-lock`) |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` (with a backup: `stratum+tcp://neb.suprnova.cc:7804,stratum+tcp://neb.suprnova.cc:7805`) | `neb://GATE_IP:3442` |
@@ -1635,7 +1637,7 @@ get 810 back on exit), the Pearl cards keep it. Both groups use the worker name 
 What the HiveOS dashboard shows: the algo and the total of the group with the most cards (of groups with as many cards,
 the first one in `--split`); per card its own rate; when the coins have different units, every card is given as its plain rate per second (NEB
 attempts/s, Pearl hashes/s), so do not compare those numbers across coins; accepted and rejected shares are the sum of all
-groups; the version column lists every group with its efficiency, e.g. `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`. HiveOS
+groups; the version column lists every group with its efficiency, e.g. `1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`. HiveOS
 shows one `freeforgem` process per group (and per GPU for NEB / Ting). Tested on a 4-card HiveOS rig (2 NEB + 2 Pearl): when one
 NEB card hung at an auto-uv step only that card's engine restarted; the other three cards kept mining. Step-by-step:
 [HIVEOS.md](HIVEOS.md).
@@ -1927,8 +1929,8 @@ messages go on. No network: tried again in 10 minutes, mining goes on.
   More than 5 exits within 10 minutes, or 12 restarts of the miner by itself within an hour (exit code 4): a 10-minute pause in
   the window before the next start; `miner restart` starts it at once. The window closes ("[screen is terminating]") only on
   `miner stop` / `miner restart`.
-- **The HiveOS package name has exactly one dash:** `freeforgem-1.8.19_hiveos.tar.gz` (name-version_hiveos). With a second dash
-  (e.g. `freeforgem-1.8.19-test_hiveos.tar.gz`) HiveOS takes a wrong miner name and the miner silently does not start. HiveOS also
+- **The HiveOS package name has exactly one dash:** `freeforgem-1.8.20_hiveos.tar.gz` (name-version_hiveos). With a second dash
+  (e.g. `freeforgem-1.8.20-test_hiveos.tar.gz`) HiveOS takes a wrong miner name and the miner silently does not start. HiveOS also
   caches a package by its file name: a new build under the same name needs a new folder in the URL, or on the rig
   `/hive/miners/custom/custom-get <URL> -f`.
 - **NEB `--table-mclock 810`:** the memory is lowered only while a card mines on the pure digest-table path. While a new model's
@@ -1995,12 +1997,12 @@ What FFG checks before it runs such a program:
   - rc18: a miner is its program and where it came from (`suprminer-neptune (ocminer/suprminer)`), so two miners with a program of one name stay apart. The tidy removes for room only when that really gives the reserve back; otherwise it removes none and says so (`space_warning` in the list). The first tidy after an update of FFG removes nothing and only writes to the action log what it would remove. The program of a run line is always a file of the package: a path outside it is refused `exe-outside` (only /bin/sh or /bin/bash may run a script of the package). A swap back to an installed miner without a run line takes that miner's own run line.
   - rc19: the list shows every folder of the third-party base, also those this worker did not install (`unmarked`: installed by hand or by another FFG); the tidy never touches them, the farm owner may remove one that nothing runs from. A shell (/bin/sh, /bin/bash) runs only a script of the package and gets no input from the link.
 - **A script as the program** (Linux): a file with its own `#!` line runs as the miner when the package has no binary, or when the run line names it. Its interpreter must be on the rig (else `interpreter-missing`); it gets the same folder checks and the same confirmation as a binary. The status says `launch.program_kind` (`elf`, `script`).
-- **A member's start on a pool or wallet you do not use here** is not refused (a Manager may run a miner), but said: `pool_differs` / `wallet_differs` in the answer and the status, `miner-pay-differs` in the action log with who asked. Known are FFG's own pool and wallet and those of the third-party runs you started yourself. The CPU task is stricter: a pool or a wallet named there needs the wallet right. It is a hint for mistakes, not a guard (`pay_check: "hint"`): the run line's `-o` / `-u` style values are checked too, but a config file, the environment or the miner's password are not (a wallet in the pool's URL, `stratum+tcp://WALLET@host`, is). `POST /ffgd/v1/miner/back` (the farm owner's only, 1.8.19) undoes it: a member's restart gets the arguments from before it back, a member's start goes back to FFG (`can_go_back`, `before_member` in the status).
+- **A member's start on a pool or wallet you do not use here** is not refused (a Manager may run a miner), but said: `pool_differs` / `wallet_differs` in the answer and the status, `miner-pay-differs` in the action log with who asked. Known are FFG's own pool and wallet and those of the third-party runs you started yourself. The CPU task is stricter: a pool or a wallet named there needs the wallet right. It is a hint for mistakes, not a guard (`pay_check: "hint"`): the run line's `-o` / `-u` style values are checked too, but a config file, the environment or the miner's password are not (a wallet in the pool's URL, `stratum+tcp://WALLET@host`, is). `POST /ffgd/v1/miner/back` (the farm owner's only, since 1.8.19) undoes it: a member's restart gets the arguments from before it back, a member's start goes back to FFG (`can_go_back`, `before_member` in the status).
 - **The other miners of the same folder.** When other units or workers run FFG from this miner's folder, the status (`runner.shared_folder_workers`) and the update answers (`shared_workers`) name them: an update of one replaces the binary of all.
 - **A stop** ends the whole process group: a frozen CPU miner first gets SIGCONT, and a miner started by a script does not mine on. FFG killed: under the `ffg-standalone` unit systemd ends what it left; under HiveOS `h-run.sh` does. A unit of your own (for example one unit per card) should keep the default `KillMode=control-group`.
 - **A card an agent took** (`/ffgd/v1/rig/card`) belongs to the agent's key. The name is only a label. Only that key or the farm owner gives it back. A hold whose time is over goes back to FFG by itself (`card-expired` in the action log, by the holder); a new take with an earlier end says `shortened: true`. While a card is held or lent, FFG's messages say to whom («held by X», «lent to the LLM»). A request the rig refuses to a member (a revoked certificate, a rig outside its scope, a role short of it) is a line of the action log, `team-refused`, once an hour per key.
 - **The CPU task beside a model on the same CPU** (`while_llm`): `auto` (default) freezes the CPU miner while a request to the model runs and cuts it to the CPUs without the model's engine while the model is only loaded; `pause` stops it while a model is loaded (the dashboard's «no CPU mining while the LLM works»). A freeze without any sign of a live request ends after 30 min (`freeze_capped` in `/cpu/status`, `cpu-freeze-capped` in the action log), then it freezes again only after a quiet spell. The sign of life is the add-on's progress (add-on 0.2.39 or later); without it the limit is not applied — a long session and a hung engine look the same there — and a freeze past 30 min is only said (`freeze_long`, `cpu-freeze-long`). `llm_slowdown_est` in `/cpu/status` says how much generation speed the miner costs, measured from the add-on's figures of real requests (null until there are enough; the owner's limit is 10 %). Measured on a 2× EPYC machine (22.12): `auto` within 3 % of `pause` for the generation, the first token 1–2 s later. `auto:N` (since 1.8.19) freezes like `auto` and runs N threads between requests: the cores of the NUMA nodes without the engine first, then their second hardware threads, then the engine's node. rc16: with a busy signal FFG trusts (the add-on's word, or the engine's own CPU time) `auto` runs every CPU of the task while the model is idle and freezes it during a request; with no such signal, on Windows, past the freeze limit, or when a freeze did not take within 2 s (10 min, `cpu-auto-careful` in the action log) it keeps the CPUs without the engine as before. `/cpu/status` → `llm.auto_rule` says which (`rule`: `all+freeze` | `careful`, `why`, `n` threads). Measured on one machine only (2× EPYC, the model on the cards, 22.12: 192 threads cost the model 1–2 %); the owner's 10 % limit is checked by `llm_slowdown_est`; `auto:N` and `pause` stay the manual choices.
-- **The rig's key on HiveOS** (since 1.8.19). The key FFG uses is protected; a copy readable by every service stays by default, for a reflash. FFG uses the key from `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key` (root, 0600); the first start of 1.8.19 moves it there. The copy `ffgd-link.key` in `/hive-config/freeforgem` stays: it keeps the rig the same rig in FFGD over a reflash of the image, and an older FFG after a roll back reads it. HiveOS mounts that partition so that every local user AND every service user reads every file there (the LLM add-on's `ffgd-llm` too); a chmod there does nothing. If your rig need not survive a reflash with its key: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove` (a reflash or an older FFG then makes a new key, and FFGD says «the rig's key changed»); `--ffgd-key-hive-copy keep` writes the copy again at the next start. `/ffgd/v1/system/status` says it: `rig_key_copy: "readable-by-services"` or `"removed"`. A key file that is there but cannot be read or is no key (an empty or cut file, a read error of the partition) never makes a new key: the link stays off (`link_key: "copy-unreadable"`, `rig-key-unreadable` in the action log), FFG mines on and reads the key again every minute.
+- **The rig's key on HiveOS** (since 1.8.19). The key FFG uses is protected; a copy readable by every service stays by default, for a reflash. FFG uses the key from `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key` (root, 0600); the first start of 1.8.19 or newer moves it there. The copy `ffgd-link.key` in `/hive-config/freeforgem` stays: it keeps the rig the same rig in FFGD over a reflash of the image, and an older FFG after a roll back reads it. HiveOS mounts that partition so that every local user AND every service user reads every file there (the LLM add-on's `ffgd-llm` too); a chmod there does nothing. If your rig need not survive a reflash with its key: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove` (a reflash or an older FFG then makes a new key, and FFGD says «the rig's key changed»); `--ffgd-key-hive-copy keep` writes the copy again at the next start. `/ffgd/v1/system/status` says it: `rig_key_copy: "readable-by-services"` or `"removed"`. A key file that is there but cannot be read or is no key (an empty or cut file, a read error of the partition) never makes a new key: the link stays off (`link_key: "copy-unreadable"`, `rig-key-unreadable` in the action log), FFG mines on and reads the key again every minute.
 
 ### 37. Tenrai and SASEUL: the module coins (new in 1.8.19)
 
@@ -2022,11 +2024,49 @@ developer + 1 % referral), both on your pool. `start-saseul.bat` puts your WALLE
 **Their keys from FFGD.** `GET /ffgd/v1/capabilities` names both in `algorithms[]` with the keys they take: pool, wallet, worker,
 password, devices, the clocks and `vdd`; SASEUL also `uv-offset`, `temp-stop` and `referrer`.
 
+**Which version runs (new in 1.8.20).** FFG takes the newest release of a module by itself: at a start it asks the module source
+(at most once an hour; a source not reached is asked again in 10 minutes and the installed version mines on, said in the log). An
+older version runs only by `--module-version V` (FFGD `module-version`), and one line says it is not the newest. A release
+candidate (`0.5.3-rc1`) or a package of the beta channel counts only with `--module-channel beta` (FFGD `module-channel`).
+
 **A long first step.** The first start of a module, and of CMFD (its 6.4 GB model), downloads first. An apply from FFGD waits for
 it: its status says `"phase":"preparing"` with `preparing {what, done_mb, total_mb, rate_mbps}`, and the confirmation window starts
 when the download is done. A download that fails or makes no progress for 10 minutes ends the wait (and the usual rollback may
 follow). What was downloaded stays and resumes. A dry run of CMFD on a rig without the model says the size, the folder and the free
 room (`cmfd-model-download`); with no room the apply is refused (`cmfd-model-no-room`).
+
+### 38. VELA: the module ffgv (new in 1.8.20)
+
+**What it is.** VELA is mined by our engine ffgv (FreeForGemVela), the same program that is also released as a miner of its own.
+In FFG it is a signed module like ffgs and ffgtr: FFG downloads it on the first start (from `--module-source` or our GitHub
+`modules` release), checks its signature and sha256, keeps it, starts it and shows its cards in FFG's table, in HiveOS and in FFGD.
+NVIDIA cards with about 6.5 GB of memory or more; an AMD card and a smaller card are left out (said at the start). FFG needs ffgv
+0.5.2 or newer. FFG takes the newest release of the module by itself; an older one runs only by `--module-version V` (one line in the log says it is not the newest); release candidates only with `--module-channel beta`.
+
+**Windows.** `start-vela.bat`: set WALLET (your vela1... address); the pool is Suprnova `stratum+ssl://vela.suprnova.cc:7604`,
+password `x`. LOCK_CCLOCK, PL, UV_OFFSET or AUTO_UV=1 are optional. An empty WALLET stops the file with a message.
+
+**HiveOS.** A flight sheet with the coin VELA, the miner FreeForGem, the pool `stratum+ssl://vela.suprnova.cc:7604` (or
+`stratum+tcp://vela.suprnova.cc:7601`), the wallet `%WAL%.%WORKER_NAME%`, password `x`. A pool whose address says nothing of
+VELA (AriaPool `http://159.69.194.46:3349`): put `--algo vela` into the extra arguments.
+
+**Linux / any command line.**
+`freeforgem --algo vela --pool stratum+ssl://vela.suprnova.cc:7604 --wallet vela1ADDRESS --worker rig1 --lock-cclock 1500 --pl 200 --auto-uv`
+
+**The clocks.** FFG sets `--lock-cclock`, `--lock-mclock`, `--moffset` and `--pl` and puts them back at the end, as for its own
+coins. VELA needs the full memory clock: a low memory lock of the HiveOS profile is lifted while it mines (and comes back after).
+A `--lock-mclock` below half of the card's maximum (Pearl's 810 left in the flight sheet) is not applied to VELA, and the log says
+so; a higher value is applied, and `--force-mclock` applies a low one too (VELA then mines several times slower).
+The core offset is the engine's: `--uv-offset N[,N...]` (it checks it) or `--auto-uv` (it finds it).
+
+**The dev fee.** 1 %, taken by the engine itself (one minute in 100, on your pool). FFG adds none.
+
+**From FFGD.** `GET /ffgd/v1/capabilities` names `vela` in `algorithms[]` (unit `inf/s`) with pool, wallet, worker, password,
+devices, the clocks, `uv-offset` and `auto-uv`; `apply --set algo=vela` with a pool and a vela1... wallet switches a rig to it. A
+wallet of another coin is refused before the apply (`wallet-not-for-coin`). A card taken by `rig card take` is left by the engine
+and given back to it when it returns.
+
+**The rate.** `inf/s` (inferences per second); HiveOS shows it as H/s (one inference counts as one hash).
 
 ## Русский
 
@@ -2060,7 +2100,9 @@ room (`cmfd-model-download`); with no room the apply is refused (`cmfd-model-no-
 Нужный FFG пакет, которого нет на риге (CPU-майнер, модули ffgs / ffgtr), берётся из `--module-source` (настройка FFGD
 `module-source`): адрес в ЛВС, папка на риге или `file://` (в том числе съёмный диск), любая ссылка `https://`, несколько через
 запятую по порядку, затем по умолчанию (CPU-майнер — сначала базы из подписанного списка зеркал `ffg-cpu-mirrors.json` в нашем релизе `modules`, затем https://direct.kasplay.online/ffg-cpu/, затем его собственный репозиторий https://github.com/cocicka123/cpu-miner-addon, релиз `ffg-cpu`; при отказе одной берётся следующая;
-модули — из нашего релиза `modules`); подпись и sha256 проверяются при любом источнике.
+модули — из нашего релиза `modules`); подпись и sha256 проверяются при любом источнике. **Версия CPU-майнера (новое в 1.8.20).** ffg-cpu 7.0.0 —
+для Linux, HiveOS и Windows. Если в самом новом пакете
+нет сборки для рига, FFG берёт самый новый из тех, где она есть (и пишет об этом).
 
 **Риг только с процессором (без видеокарты), с 1.8.19.** На риге без видеокарты FFG запускает один CPU-майнер: обычная строка
 запуска (`--wallet` и `--pool` Pearl — без них старт майнинга не принимается) плюс `--cpu-pool ХОСТ:ПОРТ --cpu-wallet АДРЕС --cpu-coin
@@ -2109,10 +2151,10 @@ FreeForGem — GPU-майнер **Pearl (PRL)** (pearlhash, proof-of-useful-work
 
 FreeForGem запускается в HiveOS как **Custom miner**: SSH и ручная установка не нужны.
 
-**Ссылка для установки (этот релиз, 1.8.19):**
+**Ссылка для установки (этот релиз, 1.8.20):**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz
 ```
 
 1. **Кошелёк.** В разделе *Wallets* добавьте кошелёк PRL: монета `PRL`, адрес `prl1...`.
@@ -2144,8 +2186,8 @@ NEB, Ting и риг с разными монетами на разных кар�
 ### 4. Linux без HiveOS
 
 ```
-tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
-cd freeforgem-1.8.19
+tar xzf freeforgem-1.8.20-linux-x86_64.tar.gz
+cd freeforgem-1.8.20
 ./freeforgem --self-test        # по желанию: сверка GPU-ядра с CPU-эталоном
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet ВАШ_АДРЕС_PRL --worker rig1     # LuckyPool
 ./freeforgem --pool prl-eu.kryptex.network:7048 --wallet ВАШ_АДРЕС_PRL --worker rig1       # Kryptex
@@ -2166,8 +2208,8 @@ cd freeforgem-1.8.19
 
 Нативная сборка: WSL, установка CUDA и Python не нужны. Нужен только драйвер NVIDIA.
 
-1. Скачайте **`freeforgem-1.8.19-windows-x64.zip`** со страницы релиза:
-   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19-windows-x64.zip`
+1. Скачайте **`freeforgem-1.8.20-windows-x64.zip`** со страницы релиза:
+   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20-windows-x64.zip`
    и сверьте SHA-256 (раздел 9).
 2. Распакуйте в папку **без пробелов и русских букв**, например `C:\FreeForGem`.
 3. Выберите файл запуска под свой пул — все готовы к работе, поменять нужно только кошелёк:
@@ -2217,7 +2259,7 @@ rem Фиксируем частоты и лимит мощности через 
 nvidia-smi -lgc 1665
 nvidia-smi -lmc 810
 nvidia-smi -pl 165
-cd /d C:\Mining\freeforgem-1.8.19-windows-x64
+cd /d C:\Mining\freeforgem-1.8.20-windows-x64
 :loop
 powershell -NoProfile -Command "& { .\freeforgem.exe --pool pearl-eu2.luckypool.io:3360 --wallet ВАШ_АДРЕС_PRL --worker rig1 --auto-uv --uv-min 135 --uv-max 360 | Tee-Object -Append -FilePath C:\Mining\ffgp.log }"
 timeout /t 10
@@ -2338,7 +2380,7 @@ RTX 40 и 50 работают на гораздо более высоком ло
 
 | Строка | Значение |
 |---|---|
-| `FreeForGem 1.8.19 \| pool ... \| worker ... \| N GPU(s)` | стартовая строка |
+| `FreeForGem 1.8.20 \| pool ... \| worker ... \| N GPU(s)` | стартовая строка |
 | `[pearlgpu] search kernel: ...` | загружено настроенное ядро. `embedded search kernel could not be loaded (причина)` = майнер останавливается с ошибкой (драйвер старше 525 или неподдерживаемая карта) |
 | `new job ... prepared in ...` | готово новое задание пула |
 | `[ 120s] GPU0 ... \| total X TH/s \| hits ... \| user sub S acc A rej R \| fee sub ... acc ... rej ...` | каждые 10 с: хэшрейт по картам и общий; отправленные / принятые / отклонённые шары ваши и комиссии; `[DEVFEE]` пока идёт слот комиссии С 1.5.3 у каждой карты также видны потребление и эффективность, например `GPU0 49.906 (151 W, 0.330 TH/W)`, и итог `\| 151 W, 0.330 TH/W` (если доступен NVML) |
@@ -2357,9 +2399,9 @@ RTX 40 и 50 работают на гораздо более высоком ло
 
 Сравните результат с хешем на странице релиза.
 
-* Linux: `sha256sum freeforgem-1.8.19-linux-x86_64.tar.gz freeforgem-1.8.19_hiveos.tar.gz`
-* Windows: `certutil -hashfile freeforgem-1.8.19-windows-x64.zip SHA256` или
-  `Get-FileHash freeforgem-1.8.19-windows-x64.zip -Algorithm SHA256`
+* Linux: `sha256sum freeforgem-1.8.20-linux-x86_64.tar.gz freeforgem-1.8.20_hiveos.tar.gz`
+* Windows: `certutil -hashfile freeforgem-1.8.20-windows-x64.zip SHA256` или
+  `Get-FileHash freeforgem-1.8.20-windows-x64.zip -Algorithm SHA256`
 
 ### 10. Комиссия — 1%
 
@@ -2902,7 +2944,7 @@ RTX 3070, память 810 МГц, лимит мощности 135 Вт, по 60
 **Лог (NOID)**
 
 ```
-FreeForGem 1.8.19 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
+FreeForGem 1.8.20 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
 [noid-pool:user] subscribed: parano1d-stratum-v1, nonce_bits 64, session namespace 24e67d0000000200
 new job 46f6...0000 [user] height 239348 (share target 0000003fffffffff.., expires in 262s)
 [  60s] GPU0 34.700 (73 W, 0.474 MH/W) | total 34.700 MH/s, 73 W, 0.474 MH/W | hits 412 (bad 0, stale 0) | user sub 3 acc 3 rej 0 (stale 0, skipped 0) | fee sub 0 acc 0 rej 0
@@ -3105,7 +3147,7 @@ Secure Boot должен быть выключен; сборка — сторо�
 | Поле | proximamine | InnovLab | соло (своя нода) |
 |---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | то же | то же |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | то же | то же |
 | Hash algorithm | оставить `----` (в списке HiveOS нет `proxima`) | так же | так же |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (WAL = holder id) | `%WORKER_NAME%` |
 | Pool URL | `stratum+ssl://pool.proximamine.com:3334` | `innov+tls://eu3.innovlab.cc:19701` (или `global.`, `us3.`, `hk.innovlab.cc:19701`) | `http://IP_НОДЫ:ПОРТ` (`mine.seeker.listen` ноды) |
@@ -3350,7 +3392,7 @@ failback шар не отправляет; основной, который по
 - **Конфиденциальность.** Без goal profit майнер соединяется только с вашим пулом (и, если нет `--no-update-check`, раз в 12 ч с
   github.com для проверки новой версии). С goal profit он дополнительно делает **простые HTTPS GET-запросы** к тикерам выше и к API сети
   (LuckyPool `api/stats` для Pearl, InnovLab `proxima/v1/stats` для PROX): при старте и раз в `--auto-lock-reprice-hours`. Запрос
-  содержит только URL публичного тикера, `Host` и `User-Agent: FreeForGem/1.8.19` — ни кошелька, ни воркера, ни пула, ни хешрейта, ничего
+  содержит только URL публичного тикера, `Host` и `User-Agent: FreeForGem/1.8.20` — ни кошелька, ни воркера, ни пула, ни хешрейта, ничего
   вашего, без cookies; ничего не отправляется методом POST. IP-адрес, конечно, видит любой сервер. `--coin-price X` отключает запросы к
   тикерам; API сети PROX (и Pearl на пуле без высоты) запрашивается всё равно.
 - В `autolock.json` кроме точек сохраняются цель и в разделе `money` — последняя цена и данные сети по монете (время, источник).
@@ -3411,7 +3453,7 @@ Miner *Custom* → *Setup Miner Config*:
 | Поле | Suprnova | ваш шлюз |
 |---|---|---|
 | Miner name | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | то же |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | то же |
 | Hash algorithm | `nebhash` | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` (блоки получает `--miner-lock` ноды) |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804` (с резервным: `stratum+tcp://neb.suprnova.cc:7804,stratum+tcp://neb.suprnova.cc:7805`) | `neb://IP_ШЛЮЗА:3442` |
@@ -3635,7 +3677,7 @@ miner*, Miner *Custom* `freeforgem` (та же ссылка Installation URL), *
 `--split`); у
 каждой карты — её собственная скорость; если у монет разные единицы, каждая карта отдаётся в своих «штуках в секунду» (NEB —
 попытки/с, Pearl — хеши/с), так что сравнивать эти числа между монетами нельзя; принятые и отклонённые шары — сумма по всем
-группам; в колонке версии — каждая группа со своей эффективностью, например `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`. В HiveOS
+группам; в колонке версии — каждая группа со своей эффективностью, например `1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`. В HiveOS
 виден свой процесс `freeforgem` на каждую группу (а у NEB / Ting — ещё и на каждую карту). Проверено на HiveOS-риге из 4 карт
 (2 NEB + 2 Pearl): когда одна карта NEB зависла на шаге auto-uv, перезапустился только движок этой карты, остальные три майнили
 дальше. По шагам: [HIVEOS.md](HIVEOS.md).
@@ -3925,8 +3967,8 @@ chmod 600 /root/ffg-hive-token
   таком старте пропускаются. `miner stop` / `miner restart` (и watchdog HiveOS) заканчивают цикл, как раньше. Больше 5 выходов за
   10 минут или 12 самоперезапусков майнера за час (код выхода 4) — пауза 10 минут в окне перед следующим стартом; `miner restart`
   запускает сразу. Окно закрывается («[screen is terminating]») только при `miner stop` / `miner restart`.
-- **В имени пакета HiveOS ровно один дефис:** `freeforgem-1.8.19_hiveos.tar.gz` (имя-версия_hiveos). Со вторым дефисом (например,
-  `freeforgem-1.8.19-test_hiveos.tar.gz`) HiveOS берёт неверное имя майнера, и майнер молча не стартует. Ещё HiveOS кэширует пакет по
+- **В имени пакета HiveOS ровно один дефис:** `freeforgem-1.8.20_hiveos.tar.gz` (имя-версия_hiveos). Со вторым дефисом (например,
+  `freeforgem-1.8.20-test_hiveos.tar.gz`) HiveOS берёт неверное имя майнера, и майнер молча не стартует. Ещё HiveOS кэширует пакет по
   имени файла: новую сборку под тем же именем кладите в новую папку URL или на риге выполните
   `/hive/miners/custom/custom-get <URL> -f`.
 - **NEB `--table-mclock 810`:** память опускается, только пока карта майнит на чистом табличном пути. Пока строится таблица новой
@@ -3992,12 +4034,12 @@ freeforgem --pause-for 9 --reason "карта отдана LLM" --wait-seen 15
   - rc18: майнер — это его программа и откуда он взят (`suprminer-neptune (ocminer/suprminer)`), так что два майнера с одноимённой программой не смешиваются. Ради места уборка удаляет, только если это действительно возвращает резерв; иначе не удаляет ничего и говорит об этом (`space_warning` в списке). Первая уборка после обновления FFG ничего не удаляет, а только пишет в журнал действий, что удалила бы. Программа строки запуска — всегда файл пакета: путь вне его отклоняется `exe-outside` (скрипт пакета можно запустить только через /bin/sh или /bin/bash). Замена на установленный майнер без строки запуска берёт его собственную строку.
   - rc19: в списке видны все папки базы стороннего майнера, и те, что этот воркер не ставил (`unmarked`: вручную или другим FFG); уборка их не трогает, владелец фермы может удалить ту, из которой ничего не работает. Оболочка (/bin/sh, /bin/bash) запускает только скрипт пакета и не получает ввода через линк.
 - **Скрипт как программа** (Linux): файл со своей строкой `#!` запускается как майнер, если в пакете нет бинаря или его называет строка запуска. Его интерпретатор должен быть на риге (иначе `interpreter-missing`); проверки папки и подтверждение — те же, что у бинаря. В статусе — `launch.program_kind` (`elf`, `script`).
-- **Старт участника на пул или кошелёк, которых у вас здесь нет**, не запрещается (Менеджер может запускать майнер), но о нём сказано: `pool_differs` / `wallet_differs` в ответе и в статусе, `miner-pay-differs` в журнале действий с тем, кто попросил. Известными считаются пул и кошелёк самого FFG и те, что вы сами запускали сторонним майнером. CPU-задача строже: пул или кошелёк в ней требует права на кошельки. Это подсказка для ошибок, не защита (`pay_check: "hint"`): значения вида `-o` / `-u` в строке запуска тоже проверяются, а файл конфигурации, окружение и пароль майнера — нет (кошелёк в URL пула, `stratum+tcp://WALLET@host`, — да). `POST /ffgd/v1/miner/back` (только владелец фермы, 1.8.19) отменяет это: перезапуск участника возвращает прежние аргументы, старт участника — возврат к FFG (`can_go_back`, `before_member` в статусе).
+- **Старт участника на пул или кошелёк, которых у вас здесь нет**, не запрещается (Менеджер может запускать майнер), но о нём сказано: `pool_differs` / `wallet_differs` в ответе и в статусе, `miner-pay-differs` в журнале действий с тем, кто попросил. Известными считаются пул и кошелёк самого FFG и те, что вы сами запускали сторонним майнером. CPU-задача строже: пул или кошелёк в ней требует права на кошельки. Это подсказка для ошибок, не защита (`pay_check: "hint"`): значения вида `-o` / `-u` в строке запуска тоже проверяются, а файл конфигурации, окружение и пароль майнера — нет (кошелёк в URL пула, `stratum+tcp://WALLET@host`, — да). `POST /ffgd/v1/miner/back` (только владелец фермы, с 1.8.19) отменяет это: перезапуск участника возвращает прежние аргументы, старт участника — возврат к FFG (`can_go_back`, `before_member` в статусе).
 - **Другие майнеры той же папки.** Если из папки этого майнера FFG запускают и другие юниты или воркеры, статус (`runner.shared_folder_workers`) и ответы обновления (`shared_workers`) их называют: обновление одного заменяет бинарь всем.
 - **Остановка** снимает всю группу процессов: замороженному CPU-майнеру сначала приходит SIGCONT, а майнер, запущенный скриптом, не продолжает майнить. Если FFG убит, оставшееся снимает systemd (юнит `ffg-standalone`) или `h-run.sh` (HiveOS). В своём юните (например, по юниту на карту) оставьте `KillMode=control-group` по умолчанию.
 - **Карта, взятая агентом** (`/ffgd/v1/rig/card`), принадлежит ключу агента, имя — только подпись. Вернуть карту может только этот ключ или владелец фермы. Держание, чей срок вышел, само возвращает карту FFG (`card-expired` в журнале действий, от имени держателя); новое взятие с более ранним концом отвечает `shortened: true`. Пока карта у агента или у модели, сообщения FFG говорят, у кого она («held by X», «lent to the LLM»). Запрос участника, которому риг отказал (сертификат отозван, риг вне области, роли мало), — строка журнала действий `team-refused`, не чаще раза в час на ключ.
 - **CPU-задача рядом с моделью на том же процессоре** (`while_llm`): `auto` (по умолчанию) замораживает CPU-майнер на время запроса к модели и урезает его до процессоров без движка модели, пока модель просто загружена; `pause` останавливает его, пока модель загружена (в FFGD — «не майнить на CPU, пока работает LLM»). Заморозка без признаков живого запроса кончается через 30 мин (`freeze_capped` в `/cpu/status`, `cpu-freeze-capped` в журнале действий), снова замораживает только после затишья. Признак жизни — прогресс от аддона (аддон 0.2.39 и новее); без него предел не действует — долгая сессия и зависший движок там неотличимы — и заморозка дольше 30 мин только отмечается (`freeze_long`, `cpu-freeze-long`). `llm_slowdown_est` в `/cpu/status` — сколько скорости генерации стоит майнер, по цифрам аддона о настоящих запросах (null, пока их мало; предел владельца — 10 %). Замер на машине с 2× EPYC (22.12): `auto` в пределах 3 % от `pause` по генерации, первый токен на 1–2 с позже. `auto:N` (с 1.8.19) замораживает как `auto`, а между запросами работает в N потоков: сначала ядра узлов NUMA без движка, затем их вторые аппаратные потоки, затем узел движка. rc16: при признаке занятости, которому FFG доверяет (слово аддона или процессорное время самого движка), `auto` работает на всех процессорах задания, пока модель простаивает, и замораживается на время запроса; без такого признака, на Windows, после предела заморозки или если заморозка не сработала за 2 с (на 10 мин, `cpu-auto-careful` в журнале действий) — как раньше, только процессоры без движка. `/cpu/status` → `llm.auto_rule` говорит, какое правило действует (`rule`: `all+freeze` | `careful`, `why`, `n` потоков). Замерено только на одной машине (2× EPYC, модель на картах, 22.12: 192 потока стоили модели 1–2 %); предел владельца 10 % проверяется оценкой `llm_slowdown_est`; `auto:N` и `pause` остаются ручным выбором.
-- **Ключ рига на HiveOS** (с 1.8.19). Основная копия ключа защищена; копия, которую читает любая служба, по умолчанию остаётся — ради перепрошивки. FFG берёт ключ из `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key` (root, 0600); первый запуск 1.8.19 переносит его туда. Копия `ffgd-link.key` в `/hive-config/freeforgem` остаётся: с ней риг после перепрошивки образа остаётся в FFGD тем же ригом, и её читает старый FFG после отката. HiveOS монтирует этот раздел так, что любой локальный пользователь И любая служба читает любой файл на нём (и `ffgd-llm` аддона LLM); chmod там ничего не меняет. Если ригу не нужно сохранять ключ при перепрошивке: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove` (тогда перепрошивка или старый FFG создадут новый ключ, и FFGD скажет «ключ рига изменился»); `--ffgd-key-hive-copy keep` запишет копию снова при следующем запуске. `/ffgd/v1/system/status` говорит об этом: `rig_key_copy: "readable-by-services"` или `"removed"`. Файл ключа, который есть, но не читается или не является ключом (пустой, обрезанный, ошибка чтения раздела), никогда не приводит к созданию нового ключа: линк остаётся выключенным (`link_key: "copy-unreadable"`, `rig-key-unreadable` в журнале действий), FFG майнит дальше и раз в минуту пробует прочитать ключ снова.
+- **Ключ рига на HiveOS** (с 1.8.19). Основная копия ключа защищена; копия, которую читает любая служба, по умолчанию остаётся — ради перепрошивки. FFG берёт ключ из `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key` (root, 0600); первый запуск 1.8.19 или новее переносит его туда. Копия `ffgd-link.key` в `/hive-config/freeforgem` остаётся: с ней риг после перепрошивки образа остаётся в FFGD тем же ригом, и её читает старый FFG после отката. HiveOS монтирует этот раздел так, что любой локальный пользователь И любая служба читает любой файл на нём (и `ffgd-llm` аддона LLM); chmod там ничего не меняет. Если ригу не нужно сохранять ключ при перепрошивке: `sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove` (тогда перепрошивка или старый FFG создадут новый ключ, и FFGD скажет «ключ рига изменился»); `--ffgd-key-hive-copy keep` запишет копию снова при следующем запуске. `/ffgd/v1/system/status` говорит об этом: `rig_key_copy: "readable-by-services"` или `"removed"`. Файл ключа, который есть, но не читается или не является ключом (пустой, обрезанный, ошибка чтения раздела), никогда не приводит к созданию нового ключа: линк остаётся выключенным (`link_key: "copy-unreadable"`, `rig-key-unreadable` в журнале действий), FFG майнит дальше и раз в минуту пробует прочитать ключ снова.
 
 ### 37. Tenrai и SASEUL: модульные монеты (новое в 1.8.19)
 
@@ -4019,11 +4061,50 @@ Pool `sl.kasplay.online:3333`). Впишите в файле WALLET: ваш ад
 **Их ключи из FFGD.** `GET /ffgd/v1/capabilities` называет обе монеты в `algorithms[]` с их ключами: pool, wallet, worker, password,
 devices, частоты и `vdd`; у SASEUL ещё `uv-offset`, `temp-stop` и `referrer`.
 
+**Какая версия работает (новое в 1.8.20).** FFG сам берёт самый новый релиз модуля: при запуске спрашивает источник модулей (не
+чаще раза в час; недоступный источник спрашивается снова через 10 минут, а майнит установленная версия — об этом строка в журнале).
+Более старая версия запускается только по `--module-version V` (в FFGD `module-version`), и одна строка говорит, что она не самая
+новая. Кандидат в релиз (`0.5.3-rc1`) или пакет канала beta считается только с `--module-channel beta` (в FFGD `module-channel`).
+
 **Долгий первый шаг.** Первый запуск модуля и CMFD (её модель 6,4 ГБ) сначала скачивает. Apply из FFGD ждёт этого: в его статусе
 `"phase":"preparing"` и `preparing {what, done_mb, total_mb, rate_mbps}`, а окно подтверждения начинается после скачивания.
 Скачивание, которое упало или 10 минут не продвигается, заканчивает ожидание (дальше может быть обычный откат). Скачанное
 остаётся и докачивается. Пробный apply CMFD на риге без модели называет размер, папку и свободное место (`cmfd-model-download`);
 если места нет, apply отклоняется (`cmfd-model-no-room`).
+
+### 38. VELA: модуль ffgv (новое в 1.8.20)
+
+**Что это.** VELA майнится нашим движком ffgv (FreeForGemVela) — той же программой, что выходит и отдельным майнером. В FFG это
+подписанный модуль, как ffgs и ffgtr: FFG скачивает его при первом запуске (из `--module-source` или из релиза `modules` нашего
+GitHub), проверяет подпись и sha256, хранит, запускает и показывает его карты в своей таблице, в HiveOS и в FFGD. Карты NVIDIA с
+памятью от ~6,5 ГБ; карта AMD и карта с меньшей памятью не берутся (об этом сказано при запуске). Нужен ffgv 0.5.2 или новее. FFG сам
+берёт самый новый релиз модуля; более старый запускается только по `--module-version V` (одна строка в журнале говорит, что он
+не самый новый); кандидаты в релиз — только с `--module-channel beta`.
+
+**Windows.** `start-vela.bat`: впишите WALLET (ваш адрес vela1...); пул — Suprnova `stratum+ssl://vela.suprnova.cc:7604`, пароль
+`x`. LOCK_CCLOCK, PL, UV_OFFSET или AUTO_UV=1 — по желанию. С пустым WALLET файл останавливается с сообщением.
+
+**HiveOS.** Полётный лист: монета VELA, майнер FreeForGem, пул `stratum+ssl://vela.suprnova.cc:7604` (или
+`stratum+tcp://vela.suprnova.cc:7601`), кошелёк `%WAL%.%WORKER_NAME%`, пароль `x`. Пул, в адресе которого нет VELA (AriaPool
+`http://159.69.194.46:3349`): впишите `--algo vela` в экстрааргументы.
+
+**Linux / любая командная строка.**
+`freeforgem --algo vela --pool stratum+ssl://vela.suprnova.cc:7604 --wallet vela1АДРЕС --worker rig1 --lock-cclock 1500 --pl 200 --auto-uv`
+
+**Частоты.** FFG ставит `--lock-cclock`, `--lock-mclock`, `--moffset` и `--pl` и возвращает их в конце, как для своих монет. VELA
+нужна полная частота памяти: низкий лок памяти из профиля HiveOS на время майнинга снимается (и потом возвращается).
+`--lock-mclock` ниже половины максимума карты (810 от Pearl, оставшийся в полётном листе) для VELA не применяется, об этом есть
+строка в журнале; значение выше применяется, а `--force-mclock` применяет и низкое (VELA тогда в несколько раз медленнее). Смещение
+ядра — дело движка: `--uv-offset N[,N...]` (он его проверяет) или `--auto-uv` (он его подбирает).
+
+**Комиссия.** 1 %, её берёт сам движок (одна минута из 100, на вашем пуле). FFG своей не добавляет.
+
+**Из FFGD.** `GET /ffgd/v1/capabilities` называет `vela` в `algorithms[]` (единица `inf/s`) с ключами pool, wallet, worker,
+password, devices, частоты, `uv-offset` и `auto-uv`; `apply --set algo=vela` с пулом и кошельком vela1... переводит риг на неё.
+Кошелёк другой монеты отклоняется до apply (`wallet-not-for-coin`). Карту, взятую `rig card take`, движок отпускает и получает
+обратно, когда её вернут.
+
+**Скорость.** `inf/s` (инференсов в секунду); HiveOS показывает её как H/s (один инференс — один хэш).
 
 ## 中文
 
@@ -4040,7 +4121,7 @@ devices, частоты и `vdd`; у SASEUL ещё `uv-offset`, `temp-stop` и `
 （`--ffgd-no-dht` 关闭）。`--ffgd-upnp` 请求路由器转发端口（默认关闭）。密钥不会写入日志（只显示所有者密钥指纹），也不会写入磁盘；
 密钥损坏时只在日志中提示一行，挖矿照常进行。
 
-**自 1.8.4 起。** *矿场中继节点：*带矿场密钥的矿机与您矿场的中继节点保持一条出站连接，没有直连路由时 FFGD 通过该节点连接矿机（节点只转发加密字节；与控制台的通道是端到端的）。`--ffgd-relay 主机:端口` 指定节点（可重复），`--ffgd-no-relay` 关闭。*Windows 防火墙：*连接使用端口的 TCP **和** UDP（QUIC）；以管理员身份运行一次 `start.bat`，它会为 `freeforgem.exe` 放行两者，并删除 Windows 在“允许访问？”无人回答时创建的阻止规则。*CPU 矿工：*FFGD 可以将我们自己的 CPU 矿工作为单独的软件包安装；安装后配合 `--cpu-pool 主机:端口 --cpu-wallet 地址`（可选 `--cpu-coin xmr|zcd`、`--cpu-threads N`），FFG 会在 GPU 矿工旁运行它并随 FFG 一起停止（本地 API 的 `GET /cpu`）；没有软件包时不运行任何东西。自 1.8.19 起，矿池把矿机名显示为矿工名（`--cpu-worker 名称`，默认为矿机名；pool.zcd.lol：`地址.名称`，HashVault 及其他 XMRig 矿池：密码和 `--rig-id`）。FFG 需要而矿机上没有的软件包（CPU 矿工、ffgs / ffgtr 模块）从 `--module-source`（FFGD 设置 `module-source`）获取：局域网地址、矿机上的文件夹或 `file://`（包括移动硬盘）、任意 `https://` 链接，多个用逗号分隔按顺序尝试，最后是默认来源（CPU 矿工：先是我们 `modules` 发布中已签名镜像列表 `ffg-cpu-mirrors.json` 的地址，然后 https://direct.kasplay.online/ffg-cpu/，然后它自己的仓库 https://github.com/cocicka123/cpu-miner-addon，发布 `ffg-cpu`，一个失败就换下一个；模块来自我们的 `modules` 发布）；无论来源如何都检查签名和 sha256。
+**自 1.8.4 起。** *矿场中继节点：*带矿场密钥的矿机与您矿场的中继节点保持一条出站连接，没有直连路由时 FFGD 通过该节点连接矿机（节点只转发加密字节；与控制台的通道是端到端的）。`--ffgd-relay 主机:端口` 指定节点（可重复），`--ffgd-no-relay` 关闭。*Windows 防火墙：*连接使用端口的 TCP **和** UDP（QUIC）；以管理员身份运行一次 `start.bat`，它会为 `freeforgem.exe` 放行两者，并删除 Windows 在“允许访问？”无人回答时创建的阻止规则。*CPU 矿工：*FFGD 可以将我们自己的 CPU 矿工作为单独的软件包安装；安装后配合 `--cpu-pool 主机:端口 --cpu-wallet 地址`（可选 `--cpu-coin xmr|zcd`、`--cpu-threads N`），FFG 会在 GPU 矿工旁运行它并随 FFG 一起停止（本地 API 的 `GET /cpu`）；没有软件包时不运行任何东西。自 1.8.19 起，矿池把矿机名显示为矿工名（`--cpu-worker 名称`，默认为矿机名；pool.zcd.lol：`地址.名称`，HashVault 及其他 XMRig 矿池：密码和 `--rig-id`）。FFG 需要而矿机上没有的软件包（CPU 矿工、ffgs / ffgtr 模块）从 `--module-source`（FFGD 设置 `module-source`）获取：局域网地址、矿机上的文件夹或 `file://`（包括移动硬盘）、任意 `https://` 链接，多个用逗号分隔按顺序尝试，最后是默认来源（CPU 矿工：先是我们 `modules` 发布中已签名镜像列表 `ffg-cpu-mirrors.json` 的地址，然后 https://direct.kasplay.online/ffg-cpu/，然后它自己的仓库 https://github.com/cocicka123/cpu-miner-addon，发布 `ffg-cpu`，一个失败就换下一个；模块来自我们的 `modules` 发布）；无论来源如何都检查签名和 sha256。*CPU 矿工的版本（1.8.20 新增）：*ffg-cpu 7.0.0 适用于 Linux、HiveOS 和 Windows。最新的软件包没有适合本矿机的构建时，FFG 使用有构建的最新版本（并说明）。
 
 **仅 CPU 的矿机（没有显卡），自 1.8.19 起。** 在没有显卡的矿机上 FFG 只运行 CPU 矿工：常规启动参数（Pearl 的 `--wallet` 和 `--pool`，挖矿启动需要它们）加上 `--cpu-pool 主机:端口 --cpu-wallet 地址 --cpu-coin xmr`；HiveOS 上使用 `custom freeforgem` 飞行表，把这些参数写在 *Extra config arguments* 中（见 HIVEOS.md）。Linux / HiveOS 与 Windows 相同：FFG 找不到显卡和 GPU 设备时，只输出一次 `no GPU on this rig: FFG stays as the agent and runs the CPU miner`，矿机上没有 `ffg-cpu` 时先安装，然后运行它，并保持运行（带 `--ffgd` 时作为连接上的代理），而不是退出；HiveOS 显示 CPU 算力（算法 `randomx`）和份额。之后加入的显卡在重启后使用。模块币种（SASEUL、Tenrai）此前就能在没有显卡时运行 CPU 矿工。
 没有显卡且没有已加载模型时，CPU 矿工获得全部逻辑线程（或正好 `--cpu-threads N` 个）：不为 GPU 矿工保留核心。它的每个线程绑定到布局中自己的逻辑 CPU（多路服务器上 NUMA 据此放置数据集），Linux 上有至少 3 个空闲 1GB 页时使用它们；`[cpu] layout:` 一行说明线程数、绑定、NUMA 节点数和 1GB pages on/off。
@@ -4082,10 +4163,10 @@ FreeForGem 是面向 NVIDIA 显卡的 **Pearl (PRL)**（pearlhash，有用工作
 
 FreeForGem 在 HiveOS 中作为 **Custom miner** 运行：无需 SSH，无需手动安装。
 
-**安装链接（本版本 1.8.19）：**
+**安装链接（本版本 1.8.20）：**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz
 ```
 
 1. **钱包。** 在 *Wallets* 中添加 PRL 钱包：币种 `PRL`，你的 `prl1...` 地址。
@@ -4117,8 +4198,8 @@ NEB、Ting 以及在不同显卡上挖不同币的矿机：见第 24、26、27 �
 ### 4. 不使用 HiveOS 的 Linux
 
 ```
-tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
-cd freeforgem-1.8.19
+tar xzf freeforgem-1.8.20-linux-x86_64.tar.gz
+cd freeforgem-1.8.20
 ./freeforgem --self-test        # 可选：将 GPU 内核与 CPU 参考实现比对
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet 你的PRL地址 --worker rig1     # LuckyPool
 ./freeforgem --pool prl-eu.kryptex.network:7048 --wallet 你的PRL地址 --worker rig1       # Kryptex
@@ -4139,8 +4220,8 @@ cd freeforgem-1.8.19
 
 原生 Windows 版本：无需 WSL、无需安装 CUDA、无需 Python。只需要 NVIDIA 驱动。
 
-1. 从发布页面下载 **`freeforgem-1.8.19-windows-x64.zip`**：
-   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19-windows-x64.zip`
+1. 从发布页面下载 **`freeforgem-1.8.20-windows-x64.zip`**：
+   `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20-windows-x64.zip`
    并核对 SHA-256（第 9 节）。
 2. 解压到**不含空格和非英文字符**的文件夹，例如 `C:\FreeForGem`。
 3. 选择对应矿池的启动文件——每个都可直接运行，只需修改钱包：
@@ -4181,7 +4262,7 @@ rem 通过驱动锁定频率和功耗限制（需管理员；重启后失效）�
 nvidia-smi -lgc 1665
 nvidia-smi -lmc 810
 nvidia-smi -pl 165
-cd /d C:\Mining\freeforgem-1.8.19-windows-x64
+cd /d C:\Mining\freeforgem-1.8.20-windows-x64
 :loop
 powershell -NoProfile -Command "& { .\freeforgem.exe --pool pearl-eu2.luckypool.io:3360 --wallet 你的PRL地址 --worker rig1 --auto-uv --uv-min 135 --uv-max 360 | Tee-Object -Append -FilePath C:\Mining\ffgp.log }"
 timeout /t 10
@@ -4282,7 +4363,7 @@ Turing（RTX 20 / GTX 16 / CMP 30HX–50HX，sm_75）自 1.5.3 起支持：与 R
 
 | 行 | 含义 |
 |---|---|
-| `FreeForGem 1.8.19 \| pool ... \| worker ... \| N GPU(s)` | 启动横幅 |
+| `FreeForGem 1.8.20 \| pool ... \| worker ... \| N GPU(s)` | 启动横幅 |
 | `[pearlgpu] search kernel: ...` | 已加载调优内核。`embedded search kernel could not be loaded (原因)` = 矿工报错退出（驱动低于 525 或显卡不受支持） |
 | `new job ... prepared in ...` | 新的矿池任务已就绪 |
 | `[ 120s] GPU0 ... \| total X TH/s \| hits ... \| user sub S acc A rej R \| fee sub ... acc ... rej ...` | 每 10 秒：每块显卡和总算力；你和抽水的已提交 / 已接受 / 已拒绝份额；抽水时段显示 `[DEVFEE]` 自 1.5.3 起每块显卡还显示功耗和能效，例如 `GPU0 49.906 (151 W, 0.330 TH/W)`，以及总计 `\| 151 W, 0.330 TH/W`（需要 NVML） |
@@ -4301,9 +4382,9 @@ Turing（RTX 20 / GTX 16 / CMP 30HX–50HX，sm_75）自 1.5.3 起支持：与 R
 
 将结果与发布页面上的哈希比对。
 
-* Linux：`sha256sum freeforgem-1.8.19-linux-x86_64.tar.gz freeforgem-1.8.19_hiveos.tar.gz`
-* Windows：`certutil -hashfile freeforgem-1.8.19-windows-x64.zip SHA256` 或
-  `Get-FileHash freeforgem-1.8.19-windows-x64.zip -Algorithm SHA256`
+* Linux：`sha256sum freeforgem-1.8.20-linux-x86_64.tar.gz freeforgem-1.8.20_hiveos.tar.gz`
+* Windows：`certutil -hashfile freeforgem-1.8.20-windows-x64.zip SHA256` 或
+  `Get-FileHash freeforgem-1.8.20-windows-x64.zip -Algorithm SHA256`
 
 ### 10. 开发者抽水 — 1%
 
@@ -4763,7 +4844,7 @@ RTX 4070 Ti：机主为 Pearl 设置的 +300 会让 NOID 崩溃）。因此：
 **日志（NOID）**
 
 ```
-FreeForGem 1.8.19 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
+FreeForGem 1.8.20 | NOID (parano1d) | pool stratum+ssl://eu2.innovlab.cc:19601 | worker rig1 | 1 GPU(s) [0] | mode eff
 [noid-pool:user] subscribed: parano1d-stratum-v1, nonce_bits 64, session namespace 24e67d0000000200
 new job 46f6...0000 [user] height 239348 (share target 0000003fffffffff.., expires in 262s)
 [  60s] GPU0 34.700 (73 W, 0.474 MH/W) | total 34.700 MH/s, 73 W, 0.474 MH/W | hits 412 (bad 0, stale 0) | user sub 3 acc 3 rej 0 (stale 0, skipped 0) | fee sub 0 acc 0 rej 0
@@ -4908,7 +4989,7 @@ NVIDIA CMP 挖矿卡（CMP 50HX 等）在官方驱动下只能发挥很小一部
 | 字段 | proximamine | InnovLab | 单机（自己的节点） |
 |---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | 同左 | 同左 |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | 同左 | 同左 |
 | Hash algorithm | 保持 `----`（HiveOS 列表中没有 `proxima`） | 同左 | 同左 |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%`（WAL = holder id） | `%WORKER_NAME%` |
 | Pool URL | `stratum+ssl://pool.proximamine.com:3334` | `innov+tls://eu3.innovlab.cc:19701`（或 `global.`、`us3.`、`hk.innovlab.cc:19701`） | `http://节点IP:端口`（节点的 `mine.seeker.listen`） |
@@ -5063,7 +5144,7 @@ FreeForGem 使用自己的名称（`FreeForGem/<版本>`），不会冒充其他
   只有收益提高超过 `--auto-lock-hysteresis`（3 %）才切换，日志写明数字。切换时矿工在新锁频下重启（几秒无算力，日志原样输出）。
 - **隐私：** 不用 goal profit 时，矿工只连接你的矿池（以及除非 `--no-update-check`，每 12 小时访问一次 github.com 检查新版本）。
   使用 goal profit 时，矿工在启动时和每 `--auto-lock-reprice-hours` 向上述行情及网络 API（Pearl: LuckyPool `api/stats`，PROX: InnovLab
-  `proxima/v1/stats`）发送**普通 HTTPS GET 请求**，只包含公共行情 URL、`Host` 和 `User-Agent: FreeForGem/1.8.19`，不含钱包、矿工名、矿池、
+  `proxima/v1/stats`）发送**普通 HTTPS GET 请求**，只包含公共行情 URL、`Host` 和 `User-Agent: FreeForGem/1.8.20`，不含钱包、矿工名、矿池、
   算力等任何你的数据，无 cookie，无 POST。服务器当然能看到你的 IP。`--coin-price X` 关闭行情请求；PROX 的网络 API 仍会访问。
 
 ### 24. NEB (Neural Engine Byte)，1.8.0 新增
@@ -5109,7 +5190,7 @@ NEB（nebhash v2）由 FreeForGem 的 NEB 模块挖掘，该模块就是并入 F
 | 字段 | Suprnova | 你的网关 |
 |---|---|---|
 | Miner name | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | 同左 |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | 同左 |
 | Hash algorithm | `nebhash` | `nebhash` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%`（区块奖励归节点的 `--miner-lock`） |
 | Pool URL | `stratum+tcp://neb.suprnova.cc:7804`（带备用：`stratum+tcp://neb.suprnova.cc:7804,stratum+tcp://neb.suprnova.cc:7805`） | `neb://网关IP:3442` |
@@ -5309,7 +5390,7 @@ NEB，GPU2 和 GPU3 在 Kryptex 上挖 Pearl：
 
 HiveOS 面板显示：显卡最多的组的算法和总算力（显卡数相同的组中取 `--split` 里的第一个）；每张卡显示自己的速率；若各币种单位不同，每张卡以其“每秒次数”
 给出（NEB 为尝试次数/秒，Pearl 为哈希/秒），因此不要在不同币种之间比较这些数字；已接受和已拒绝的份额为所有组之和；版本列列出每个组
-及其能效，例如 `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`。HiveOS 中每个组一个 `freeforgem` 进程（NEB / Ting 还会每卡一个）。
+及其能效，例如 `1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`。HiveOS 中每个组一个 `freeforgem` 进程（NEB / Ting 还会每卡一个）。
 已在一台 4 卡 HiveOS 矿机上测试（2 张 NEB + 2 张 Pearl）：一张 NEB 卡在 auto-uv 某一步卡住时，只有这张卡的引擎重启，其他三张卡继续挖矿。
 分步说明：[HIVEOS.md](HIVEOS.md)。
 
@@ -5553,8 +5634,8 @@ chmod 600 /root/ffg-hive-token
   （屏幕、日志、`miner log`）并重新启动；这种启动会跳过一次性参数（第 30 节）。`miner stop` / `miner restart`（包括 HiveOS 看门狗发出的）
   像以前一样结束循环。10 分钟内退出超过 5 次，或矿工一小时内自行重启 12 次（退出码 4）：在窗口中暂停 10 分钟再启动；`miner restart` 立即启动。
   窗口只有在 `miner stop` / `miner restart` 时才关闭（"[screen is terminating]"）。
-- **HiveOS 软件包文件名中只能有一个短横线：**`freeforgem-1.8.19_hiveos.tar.gz`（名称-版本_hiveos）。如果有第二个短横线
-  （例如 `freeforgem-1.8.19-test_hiveos.tar.gz`），HiveOS 会取错矿工名称，矿工会静默地不启动。HiveOS 还按文件名缓存软件包：同名的新构建需要
+- **HiveOS 软件包文件名中只能有一个短横线：**`freeforgem-1.8.20_hiveos.tar.gz`（名称-版本_hiveos）。如果有第二个短横线
+  （例如 `freeforgem-1.8.20-test_hiveos.tar.gz`），HiveOS 会取错矿工名称，矿工会静默地不启动。HiveOS 还按文件名缓存软件包：同名的新构建需要
   在 URL 中换一个新目录，或在矿机上运行 `/hive/miners/custom/custom-get <URL> -f`。
 - **NEB `--table-mclock 810`：**只有当显卡在纯摘要表（digest table）路径上挖矿时才降低显存频率。在构建新模型的表、L=3 期间，以及引擎不使用表
   运行的模型（`table off: P(L<=2) ... < NEBGPU_DTABLE_MINP`）上，显存以全频运行。这是正常且正确的：在 RTX 3070 上，这样的模型在 810 MHz 时为
@@ -5614,12 +5695,12 @@ FFG 运行这类程序前会检查：
   - rc18：矿工由其程序和来源共同确定（`suprminer-neptune (ocminer/suprminer)`），同名程序的两个矿工不会混在一起。只有在确实能恢复保留空间时才为空间而删除；否则一个也不删除并给出提示（列表中的 `space_warning`）。FFG 更新后的第一次清理不删除任何内容，只在操作日志中写明将会删除什么。启动命令的程序必须是软件包内的文件：包外路径被拒绝（`exe-outside`），仅允许用 /bin/sh 或 /bin/bash 运行包内脚本。切换回已安装的矿工且未给出启动命令时，使用该矿工自己的启动命令。
   - rc19：列表显示第三方基础目录中的所有文件夹，包括本工作者未安装的（`unmarked`：手动或由其他 FFG 安装）；清理从不触碰它们，农场所有者可以删除没有任何程序在运行的文件夹。Shell（/bin/sh、/bin/bash）只运行软件包内的脚本，且不接收来自链接的输入。
 - **脚本作为程序**（Linux）：带有自己 `#!` 行的文件，在包里没有二进制或运行行指定它时作为矿工运行。它的解释器必须在矿机上（否则 `interpreter-missing`）；文件夹检查和确认与二进制相同。状态中有 `launch.program_kind`（`elf`、`script`）。
-- **成员用你在这里不用的矿池或钱包启动**不会被拒绝（Manager 可以运行矿工），但会说明：回答和状态中的 `pool_differs` / `wallet_differs`，操作日志中的 `miner-pay-differs` 及请求者。已知的是 FFG 自己的矿池和钱包，以及你自己启动的第三方矿工所用的。CPU 任务更严格：在其中指定矿池或钱包需要钱包权限。 这是防止出错的提示，不是防护（`pay_check: "hint"`）：运行行中 `-o` / `-u` 之类的值也会检查，但配置文件、环境变量和矿工密码不检查（矿池 URL 中的钱包 `stratum+tcp://WALLET@host` 会检查）。`POST /ffgd/v1/miner/back`（仅矿场主，1.8.19）可撤销：成员的重启恢复之前的参数，成员的启动则回到 FFG（状态中的 `can_go_back`、`before_member`）。
+- **成员用你在这里不用的矿池或钱包启动**不会被拒绝（Manager 可以运行矿工），但会说明：回答和状态中的 `pool_differs` / `wallet_differs`，操作日志中的 `miner-pay-differs` 及请求者。已知的是 FFG 自己的矿池和钱包，以及你自己启动的第三方矿工所用的。CPU 任务更严格：在其中指定矿池或钱包需要钱包权限。 这是防止出错的提示，不是防护（`pay_check: "hint"`）：运行行中 `-o` / `-u` 之类的值也会检查，但配置文件、环境变量和矿工密码不检查（矿池 URL 中的钱包 `stratum+tcp://WALLET@host` 会检查）。`POST /ffgd/v1/miner/back`（仅矿场主，自 1.8.19）可撤销：成员的重启恢复之前的参数，成员的启动则回到 FFG（状态中的 `can_go_back`、`before_member`）。
 - **同一文件夹的其他矿工。** 如果其他单元或矿工从本矿工的文件夹运行 FFG，状态（`runner.shared_folder_workers`）和更新回答（`shared_workers`）会列出它们：更新一个会替换所有人的二进制。
 - **停止**会结束整个进程组：被冻结的 CPU 矿工先收到 SIGCONT，由脚本启动的矿工不会继续挖。FFG 被杀死时，剩下的进程由 systemd（`ffg-standalone` 单元）或 `h-run.sh`（HiveOS）结束。你自己的单元（例如每卡一个单元）请保留默认的 `KillMode=control-group`。
 - **代理拿走的显卡**（`/ffgd/v1/rig/card`）属于代理的密钥，名字只是标签。只有该密钥或矿场主能归还。期限已到的占用会自动把显卡还给 FFG（操作日志 `card-expired`，以占用者名义）；结束时间更早的新占用会回答 `shortened: true`。显卡被占用或借给模型时，FFG 的消息会说明在谁那里（「held by X」「lent to the LLM」）。矿机拒绝成员的请求（证书已吊销、矿机不在其范围内、角色权限不足）会在操作日志中记一行 `team-refused`，每个密钥每小时最多一次。
 - **与模型在同一 CPU 上的 CPU 任务**（`while_llm`）：`auto`（默认）在向模型请求期间冻结 CPU 矿工，模型仅加载时把它限制在没有模型引擎的 CPU 上；`pause` 在模型加载期间停止它（FFGD 中的「LLM 工作时不在 CPU 上挖矿」）。没有任何活动请求迹象的冻结 30 分钟后结束（`/cpu/status` 的 `freeze_capped`，操作日志 `cpu-freeze-capped`），之后只在一段安静期后才再次冻结。活动迹象是插件给出的进度（插件 0.2.39 及以上）；没有进度时不应用该上限——长会话和卡住的引擎无法区分——超过 30 分钟的冻结只会被记录（`freeze_long`、`cpu-freeze-long`）。`/cpu/status` 的 `llm_slowdown_est` 根据插件对真实请求的统计说明矿工使生成速度损失多少（数据不足时为 null；矿场主的上限为 10%）。在一台 2× EPYC 机器（22.12）上实测：`auto` 的生成速度与 `pause` 相差不超过 3%，首个 token 晚 1–2 秒。`auto:N`（自 1.8.19 起）像 `auto` 一样冻结，请求之间以 N 个线程运行：先用没有引擎的 NUMA 节点的核心，再用它们的第二个硬件线程，最后用引擎所在节点。rc16：有 FFG 信任的忙碌信号（插件的信号或引擎自身的 CPU 时间）时，`auto` 在模型空闲时使用任务的全部 CPU，请求期间冻结；没有该信号、在 Windows 上、超过冻结上限、或冻结 2 秒内未生效时（10 分钟，操作日志 `cpu-auto-careful`）照旧只用没有引擎的 CPU。`/cpu/status` → `llm.auto_rule` 说明当前规则（`rule`：`all+freeze` | `careful`，`why`，`n` 线程）。仅在一台机器上实测（2× EPYC，模型在显卡上，22.12：192 线程使模型慢 1–2%）；矿场主 10% 的上限由 `llm_slowdown_est` 检查；`auto:N` 和 `pause` 仍是手动选择。
-- **HiveOS 上的矿机密钥**（自 1.8.19 起）。FFG 使用的密钥受保护；任何服务都能读取的副本默认保留，用于重刷。FFG 使用 `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key`（root，0600）中的密钥；1.8.19 首次启动时把它移到那里。`/hive-config/freeforgem` 中的副本 `ffgd-link.key` 保留：重刷镜像后矿机在 FFGD 中仍是同一台，回滚后的旧版 FFG 也读取它。HiveOS 挂载该分区时，任何本地用户和任何服务用户（包括 LLM 插件的 `ffgd-llm`）都能读取其中所有文件；在那里 chmod 无效。如果你的矿机不需要在重刷后保留密钥：`sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove`（之后重刷或旧版 FFG 会生成新密钥，FFGD 会提示「矿机密钥已更改」）；`--ffgd-key-hive-copy keep` 会在下次启动时重新写入副本。`/ffgd/v1/system/status` 会说明：`rig_key_copy: "readable-by-services"` 或 `"removed"`。存在但无法读取或不是密钥的文件（空文件、截断的文件、分区读取错误）绝不会导致生成新密钥：链接保持关闭（`link_key: "copy-unreadable"`，操作日志 `rig-key-unreadable`），FFG 继续挖矿，并每分钟重新读取密钥。
+- **HiveOS 上的矿机密钥**（自 1.8.19 起）。FFG 使用的密钥受保护；任何服务都能读取的副本默认保留，用于重刷。FFG 使用 `/var/lib/ffg/hive-config-freeforgem/ffgd-link.key`（root，0600）中的密钥；1.8.19 以后首次启动时把它移到那里。`/hive-config/freeforgem` 中的副本 `ffgd-link.key` 保留：重刷镜像后矿机在 FFGD 中仍是同一台，回滚后的旧版 FFG 也读取它。HiveOS 挂载该分区时，任何本地用户和任何服务用户（包括 LLM 插件的 `ffgd-llm`）都能读取其中所有文件；在那里 chmod 无效。如果你的矿机不需要在重刷后保留密钥：`sudo /hive/miners/custom/freeforgem/freeforgem --ffgd-key-hive-copy remove`（之后重刷或旧版 FFG 会生成新密钥，FFGD 会提示「矿机密钥已更改」）；`--ffgd-key-hive-copy keep` 会在下次启动时重新写入副本。`/ffgd/v1/system/status` 会说明：`rig_key_copy: "readable-by-services"` 或 `"removed"`。存在但无法读取或不是密钥的文件（空文件、截断的文件、分区读取错误）绝不会导致生成新密钥：链接保持关闭（`link_key: "copy-unreadable"`，操作日志 `rig-key-unreadable`），FFG 继续挖矿，并每分钟重新读取密钥。
 
 ### 37. Tenrai 和 SASEUL：模块币种（1.8.19 新增）
 
@@ -5640,7 +5721,40 @@ REFERRER 为空时 `start-saseul.bat` 会填入你的 WALLET。Tenrai：1%。
 **FFGD 中的键。** `GET /ffgd/v1/capabilities` 在 `algorithms[]` 中列出这两种币及其键：pool、wallet、worker、password、devices、
 频率和 `vdd`；SASEUL 还有 `uv-offset`、`temp-stop` 和 `referrer`。
 
+**运行哪个版本（1.8.20 新增）。** FFG 自动使用模块的最新正式版：启动时询问模块来源（每小时最多一次；来源无法访问时 10 分钟后再问，
+期间用已安装版本挖矿，日志中有说明）。更旧的版本只能用 `--module-version V`（FFGD `module-version`）运行，并有一行说明它不是最新版。
+候选版（`0.5.3-rc1`）或 beta 渠道的包仅在 `--module-channel beta`（FFGD `module-channel`）时计入。
+
 **较长的第一步。** 模块的首次启动以及 CMFD（6.4 GB 模型）会先下载。来自 FFGD 的 apply 会等待：状态中显示
 `"phase":"preparing"` 和 `preparing {what, done_mb, total_mb, rate_mbps}`，下载完成后确认窗口才开始。下载失败或 10 分钟没有
 进展时等待结束（之后可能照常回滚）。已下载的部分保留并续传。在没有模型的矿机上试运行 CMFD 会说明大小、文件夹和剩余空间
 （`cmfd-model-download`）；空间不足时 apply 被拒绝（`cmfd-model-no-room`）。
+
+### 38. VELA：模块 ffgv（1.8.20 新增）
+
+**是什么。** VELA 由我们的引擎 ffgv（FreeForGemVela）挖矿，它也作为独立矿工发布。在 FFG 中它和 ffgs、ffgtr 一样是签名模块：
+FFG 在首次启动时下载它（来自 `--module-source`，默认来自我们 GitHub 的 `modules` 发布），检查签名和 sha256，保存后启动，并在
+FFG 的表格、HiveOS 和 FFGD 中显示它的显卡。需要显存约 6.5 GB 及以上的 NVIDIA 显卡；AMD 卡和显存更小的卡不使用（启动时会说明）。
+需要 ffgv 0.5.2 或更新版本。FFG 自动使用模块的最新正式版；更旧的版本只能用 `--module-version V` 运行（日志中有一行说明它不是最新版）；候选版仅在 `--module-channel beta` 时使用。
+
+**Windows。** `start-vela.bat`：填写 WALLET（你的 vela1... 地址）；矿池为 Suprnova `stratum+ssl://vela.suprnova.cc:7604`，密码 `x`。
+LOCK_CCLOCK、PL、UV_OFFSET 或 AUTO_UV=1 可选。WALLET 为空时文件会提示并停止。
+
+**HiveOS。** 飞行表：币种 VELA，矿工 FreeForGem，矿池 `stratum+ssl://vela.suprnova.cc:7604`（或
+`stratum+tcp://vela.suprnova.cc:7601`），钱包 `%WAL%.%WORKER_NAME%`，密码 `x`。地址中看不出 VELA 的矿池（AriaPool
+`http://159.69.194.46:3349`）：在额外参数中加 `--algo vela`。
+
+**Linux / 任意命令行。**
+`freeforgem --algo vela --pool stratum+ssl://vela.suprnova.cc:7604 --wallet vela1地址 --worker rig1 --lock-cclock 1500 --pl 200 --auto-uv`
+
+**频率。** FFG 设置 `--lock-cclock`、`--lock-mclock`、`--moffset` 和 `--pl`，结束时恢复，与它自己的币种相同。VELA 需要完整的显存频率：
+HiveOS 配置中较低的显存锁定在挖矿期间解除（之后恢复）。低于显卡最大值一半的 `--lock-mclock`（飞行表中遗留的 Pearl 的 810）对 VELA 不生效，
+日志会说明；更高的值照常应用，`--force-mclock` 则强制应用低值（VELA 会慢数倍）。核心偏移由引擎负责：`--uv-offset N[,N...]`（引擎会检查）或 `--auto-uv`（引擎自行寻找）。
+
+**开发费。** 1 %，由引擎自己收取（每 100 分钟中 1 分钟，在你的矿池上）。FFG 不另加费用。
+
+**来自 FFGD。** `GET /ffgd/v1/capabilities` 在 `algorithms[]` 中列出 `vela`（单位 `inf/s`），键为 pool、wallet、worker、password、
+devices、频率、`uv-offset` 和 `auto-uv`；`apply --set algo=vela` 配合矿池和 vela1... 钱包即可切换。其他币种的钱包在 apply 之前被拒绝
+（`wallet-not-for-coin`）。被 `rig card take` 取走的卡，引擎会让出，归还后再使用。
+
+**速度。** `inf/s`（每秒推理次数）；HiveOS 将其显示为 H/s（一次推理计为一个哈希）。

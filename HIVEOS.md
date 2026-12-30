@@ -11,14 +11,14 @@ as a different miner: **create a new flight sheet** with Miner name `freeforgem`
 flight sheet keeps running the old miner). Saved `--auto-uv` results are taken over automatically on the first start (from
 `/hive-config/freeforgempear/uv.json`). FreeForGemPear itself continues as the Pearl miner.
 
-**Installation URL (this release, 1.8.19):**
+**Installation URL (this release, 1.8.20):**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz
 ```
 
 HiveOS caches the downloaded archive by its file name: every version has a new file name, so always paste the link of the new release.
-A package you build or rename yourself needs **exactly one dash** in its file name (`freeforgem-1.8.19_hiveos.tar.gz`, name-version_hiveos):
+A package you build or rename yourself needs **exactly one dash** in its file name (`freeforgem-1.8.20_hiveos.tar.gz`, name-version_hiveos):
 with a second dash HiveOS takes a wrong miner name and the miner silently does not start. A new build under the same file name
 is not downloaded again: put it in a new folder of the URL, or run `/hive/miners/custom/custom-get <URL> -f` on the rig.
 
@@ -364,7 +364,7 @@ What the dashboard shows:
 - **every card** with its own rate; when the coins have different units, every card is given as its plain rate per second (NEB
   attempts/s, Pearl hashes/s), so do not compare those numbers across coins;
 - **accepted / rejected** shares of all groups together;
-- the **version column** lists every group with its efficiency: `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`, plus tags such as
+- the **version column** lists every group with its efficiency: `1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`, plus tags such as
   `LOCK NOT HELD` or `GPU LOST` of the group they belong to.
 
 Every group runs as its own miner process with its own pool session, dev fee, clocks, memory policy, tuners and restarts. A group
@@ -480,14 +480,14 @@ HiveOS это другой майнер: **создайте новый полё�
 `freeforgempear` продолжит запускать старый майнер). Сохранённые результаты `--auto-uv` подхватываются автоматически при первом
 запуске (из `/hive-config/freeforgempear/uv.json`). Сам FreeForGemPear остаётся майнером Pearl.
 
-**Ссылка для установки (этот релиз, 1.8.19):**
+**Ссылка для установки (этот релиз, 1.8.20):**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz
 ```
 
 HiveOS кэширует скачанный архив по имени файла: у каждой версии новое имя файла, поэтому всегда вставляйте ссылку нового релиза.
-В имени пакета, который вы собрали или переименовали сами, должен быть **ровно один дефис** (`freeforgem-1.8.19_hiveos.tar.gz`,
+В имени пакета, который вы собрали или переименовали сами, должен быть **ровно один дефис** (`freeforgem-1.8.20_hiveos.tar.gz`,
 имя-версия_hiveos): со вторым дефисом HiveOS берёт неверное имя майнера, и майнер молча не стартует. Новая сборка под тем же именем
 файла заново не скачивается: положите её в новую папку URL или выполните на риге `/hive/miners/custom/custom-get <URL> -f`.
 
@@ -839,7 +839,7 @@ GH/s и GH/W, algo `ting`. Каждая карта майнит в своём п
 - **каждую карту** с её собственной скоростью; если у монет разные единицы, каждая карта отдаётся в своих «штуках в секунду» (NEB —
   попытки/с, Pearl — хеши/с), так что сравнивать эти числа между монетами нельзя;
 - **принятые / отклонённые** шары всех групп вместе;
-- **колонка версии** — каждая группа со своей эффективностью: `1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`, плюс метки вроде
+- **колонка версии** — каждая группа со своей эффективностью: `1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`, плюс метки вроде
   `LOCK NOT HELD` или `GPU LOST` той группы, к которой они относятся.
 
 Каждая группа работает своим процессом майнера со своей сессией пула, комиссией, частотами, политикой памяти, тюнерами и
@@ -954,14 +954,14 @@ FreeForGem 在 HiveOS 中作为 **Custom miner（自定义矿工）** 运行：�
 **请新建一个飞行表**，Miner name 为 `freeforgem`，并使用下面的链接（旧的 `freeforgempear` 飞行表会继续运行旧矿工）。已保存的 `--auto-uv`
 结果在首次启动时自动接管（从 `/hive-config/freeforgempear/uv.json`）。FreeForGemPear 本身继续作为 Pearl 矿工。
 
-**安装链接（本版本 1.8.19）：**
+**安装链接（本版本 1.8.20）：**
 
 ```
-https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz
+https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz
 ```
 
 HiveOS 按文件名缓存下载的压缩包：每个版本的文件名都不同，所以请始终粘贴新版本的链接。
-你自己构建或改名的软件包，文件名中必须**只有一个短横线**（`freeforgem-1.8.19_hiveos.tar.gz`，名称-版本_hiveos）：
+你自己构建或改名的软件包，文件名中必须**只有一个短横线**（`freeforgem-1.8.20_hiveos.tar.gz`，名称-版本_hiveos）：
 如果有第二个短横线，HiveOS 会取错矿工名称，矿工会静默地不启动。同一文件名下的新构建不会被重新下载：请把它放到 URL 的新目录中，
 或在矿机上运行 `/hive/miners/custom/custom-get <URL> -f`。
 
@@ -1269,7 +1269,7 @@ Extra config 的规则：
 - 显卡最多的那个组的 **algo 和总算力**（显卡数量相同的组中，取 `--split` 中的第一个）；
 - **每块卡**各自的速率；币种单位不同时，每块卡以其原始的每秒速率给出（NEB 为尝试次数/秒，Pearl 为哈希/秒），因此不要跨币种比较这些数字；
 - 所有组合计的**接受 / 拒绝**份额；
-- **版本列**列出每个组及其效率：`1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`，以及所属组的标记，如 `LOCK NOT HELD` 或 `GPU LOST`。
+- **版本列**列出每个组及其效率：`1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`，以及所属组的标记，如 `LOCK NOT HELD` 或 `GPU LOST`。
 
 每个组作为自己的矿工进程运行，有自己的矿池会话、开发者抽水、频率、显存策略、调校器和重启。结束的组 10 秒后自行重启（10 分钟内结束 3 次后：
 暂停 10 分钟），其他组继续挖矿。`miner stop` 停止所有组，每组恢复自己的频率。在矿工日志（`/var/log/miner/freeforgem/freeforgem.log`）中，

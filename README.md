@@ -9,7 +9,7 @@ FreeForGem is the multi-coin line of [FreeForGemPear](https://github.com/pepsyko
 `freeforgem`, HiveOS custom miner `freeforgem`). FreeForGemPear continues as the Pearl miner in its own repository; saved
 `--auto-uv` results of FreeForGemPear are imported automatically on the first start.
 
-* **Download:** [Releases](https://github.com/pepsykolya/FreeForGem/releases) (this package: **1.8.19**; what is new: [Version history](#version-history))
+* **Download:** [Releases](https://github.com/pepsykolya/FreeForGem/releases) (this package: **1.8.20**; what is new: [Version history](#version-history))
 * **Manual** (English / Русский / 中文): **[MANUAL.md](MANUAL.md)** — HiveOS, Linux, Windows, pools, overclocking, undervolt, troubleshooting
 * **All parameters** (English / Русский / 中文): **[docs/PARAMETERS.md](docs/PARAMETERS.md)** (in the packages: `PARAMETERS.md` next to MANUAL.md) — every option, what it changes, values and defaults
 * **HiveOS step by step:** [HIVEOS.md](HIVEOS.md)
@@ -21,8 +21,8 @@ FreeForGem is the multi-coin line of [FreeForGemPear](https://github.com/pepsyko
 ## First hashes in 5 steps (Pearl, PRL)
 
 1. **Download** the file for your system from [Releases](https://github.com/pepsykolya/FreeForGem/releases):
-   `freeforgem-1.8.19-windows-x64.zip` (Windows), `freeforgem-1.8.19-linux-x86_64.tar.gz` (Linux), or on HiveOS
-   nothing: the flight sheet downloads `freeforgem-1.8.19_hiveos.tar.gz` itself.
+   `freeforgem-1.8.20-windows-x64.zip` (Windows), `freeforgem-1.8.20-linux-x86_64.tar.gz` (Linux), or on HiveOS
+   nothing: the flight sheet downloads `freeforgem-1.8.20_hiveos.tar.gz` itself.
 2. **Your own wallet address:** a Pearl address `prl1...` from your own Pearl wallet (on Kryptex your Kryptex username works too).
    Other coins take their own address: see the coin's section ([Pearl](#pearl-prl), [NOID](#noid-parano1d),
    [CMFD](#common-foundry-cmfd), [PROX](#proxima-prox), [NEB](#neb-neural-engine-byte), [Ting](#ting--daler-dlr)).
@@ -68,14 +68,14 @@ then *Setup Miner Config*:
 | Field | Pearl | NOID | NEB | Ting / DLR |
 |---|---|---|---|---|
 | Miner name | `freeforgem` | `freeforgem` | `freeforgem` | `freeforgem` |
-| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.19/freeforgem-1.8.19_hiveos.tar.gz` | same | same | same |
+| Installation URL | `https://github.com/pepsykolya/FreeForGem/releases/download/v1.8.20/freeforgem-1.8.20_hiveos.tar.gz` | same | same | same |
 | Hash algorithm | `pearlhash` | `parano1d` | `nebhash` | leave `----` |
 | Wallet and worker template | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` | `%WAL%.%WORKER_NAME%` |
 | Pool URL | `pearl-eu2.luckypool.io:3360` | `stratum+ssl://eu2.innovlab.cc:19601` | `stratum+tcp://neb.suprnova.cc:7804` | `crypto-connection.net:4073` |
 | Pass | empty | empty | `x` | `x` |
 | Extra config arguments | optional, e.g. `--auto-uv`; `--ffgd ffgd1…` for FFGD (below) | `--algo noid --noid-mode eff --lock-cclock 1300 --auto-uv` | e.g. `--auto-uv --lock-cclock 1800 --table-mclock 810` | e.g. `--lock-cclock 1800 --auto-uv` |
 
-Use the **HiveOS** file of the release (`freeforgem-1.8.19_hiveos.tar.gz`) as the Installation URL — not the Linux or Windows archive.
+Use the **HiveOS** file of the release (`freeforgem-1.8.20_hiveos.tar.gz`) as the Installation URL — not the Linux or Windows archive.
 Then *Apply changes*, *Create flight sheet* and apply it to the rig.
 Two coins on one rig from one flight sheet (main coin in the flight sheet, the other in Extra config): [HIVEOS.md](HIVEOS.md).
 CMFD, NOCK merge mining, overclocking and undervolt on HiveOS: [HIVEOS.md](HIVEOS.md).
@@ -84,7 +84,7 @@ CMFD, NOCK merge mining, overclocking and undervolt on HiveOS: [HIVEOS.md](HIVEO
 
 ### Windows 10/11 x64
 
-Download `freeforgem-1.8.19-windows-x64.zip`, unpack it to a folder without spaces, open the start file for your coin and
+Download `freeforgem-1.8.20-windows-x64.zip`, unpack it to a folder without spaces, open the start file for your coin and
 pool (`start-luckypool-eu/ru/us/asia.bat`, `start-kryptex-eu/ru/us/asia.bat` for Pearl, `start-cmfd.bat`, `start-noid.bat`,
 `start-prox.bat`, `start-neb.bat`, `start-ting.bat`, `start-tenrai.bat`, `start-saseul.bat`),
 replace the example `WALLET` (the developer's address) with your own (for FFGD also the line `set "EXTRA="` with
@@ -96,8 +96,8 @@ Only the NVIDIA driver is needed (AMD Radeon: the AMD Adrenalin driver). Details
 ### Linux x86_64
 
 ```
-tar xzf freeforgem-1.8.19-linux-x86_64.tar.gz
-cd freeforgem-1.8.19
+tar xzf freeforgem-1.8.20-linux-x86_64.tar.gz
+cd freeforgem-1.8.20
 ./freeforgem --self-test                                   # optional, not needed to mine: checks the GPU computes what the CPU reference does
 ./freeforgem --pool pearl-eu2.luckypool.io:3360 --wallet YOUR_PRL_ADDRESS --worker rig1                      # Pearl
 ./freeforgem --algo noid --pool stratum+ssl://eu2.innovlab.cc:19601 --wallet o1YOUR_ADDRESS --worker rig1              --noid-mode eff --lock-cclock 1300 --lock-mclock 810 --auto-uv                                # NOID
@@ -388,7 +388,7 @@ developer + 1 % referral), both on your pool. Details: [MANUAL.md](MANUAL.md), s
 * **HiveOS:** the flight sheet's pool and wallet stay with the main coin, Extra config adds the other coin, e.g.
   `--split neb:0,1 pearl:2,3 --pool pearl=prl-eu.kryptex.network:7048 --wallet pearl=prl1YOUR_ADDRESS --lock-cclock pearl=1410`.
   The dashboard shows the algo and total of the group with the most cards, every card's own rate, the shares of all groups and
-  every group's efficiency in the version column (`1.8.19 split: neb 1.40 MA/W + pearl 0.61 TH/W`).
+  every group's efficiency in the version column (`1.8.20 split: neb 1.40 MA/W + pearl 0.61 TH/W`).
 
 Details: [MANUAL.md](MANUAL.md), section 27; step by step for HiveOS: [HIVEOS.md](HIVEOS.md).
 
